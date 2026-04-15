@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "FundLens Pipeline",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["/Users/vishnuvardhanvankayalapati/Desktop/FundLens-Data-Pipeline/main.py"],
+      "port": 0
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+# FundLens Driver Development Log
+
+Tracks when each AMC driver was built/debugged and its current status.
+
+---
+
+## Completed Drivers
+
+| # | AMC Name | Driver File | Date Completed | Key Notes |
+|---|----------|-------------|----------------|-----------|
+| 1 | 360 ONE Mutual Fund | `360_one_mutual_fund.py` | 2026-04-14 | Extracts via iframe; maps files to Year + Month |
+| 2 | Abakkus Mutual Fund | `abakkus_mutual_fund.py` | 2026-04-14 | Dismisses declaration modal; scrapes Monthly Portfolio Disclosure section |
+| 3 | Aditya Birla Sun Life Mutual Fund | `aditya_birla_sun_life_mutual_fund.py` | 2026-04-14 | Waits for spinner to clear; checkbox-based download; downloads ZIP then extracts Excel |
+| 4 | Bajaj Finserv Mutual Fund | `bajaj_finserv_mutual_fund.py` | 2026-04-14 | Dropdown interface; iterates Financial Year tabs to collect all months |
+| 5 | Bandhan Mutual Fund | `bandhan_mutual_fund.py` | 2026-04-14 | SPA (React); dismisses CleverTap push-notification overlay (`#wzrk-cancel`); clicks `input[readonly]` to open fund dropdown; uses `page.expect_download()` per entry |
+| 6 | Bank of India Mutual Fund | `bank_of_india_mutual_fund.py` | 2026-04-15 | jQuery datepicker (readonly inputs); sets date range 01/01/2018 → today via JS; clicks Search button; downloads via `requests.Session()` (query-string stripped before extension check) |
+
+---
+
+## Pending Drivers (Stub Only)
+
+| # | AMC Name | Driver File | Status |
+|---|----------|-------------|--------|
+| 7 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
+| 8 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
+| 9 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
+| 10 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | Stub |
+| 11 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | Stub |
+| 12 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
+| 13 | DSP Mutual Fund | `dsp_mutual_fund.py` | Stub |
+| 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | Stub |
+| 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | Stub |
+| 16 | Groww Mutual Fund | `groww_mutual_fund.py` | Stub |
+| 17 | HDFC Mutual Fund | `hdfc_mutual_fund.py` | Stub |
+| 18 | Helios Mutual Fund | `helios_mutual_fund.py` | Stub |
+| 19 | HSBC Mutual Fund | `hsbc_mutual_fund.py` | Stub |
+| 20 | ICICI Prudential Mutual Fund | `icici_prudential_mutual_fund.py` | Stub |
+| 21 | Invesco Mutual Fund | `invesco_mutual_fund.py` | Stub |
+| 22 | ITI Mutual Fund | `iti_mutual_fund.py` | Stub |
+| 23 | Jio BlackRock Mutual Fund | `jio_blackrock_mutual_fund.py` | Stub |
+| 24 | JM Financial Mutual Fund | `jm_financial_mutual_fund.py` | Stub |
+| 25 | Kotak Mahindra Mutual Fund | `kotak_mahindra_mutual_fund.py` | Stub |
+| 26 | LIC Mutual Fund | `lic_mutual_fund.py` | Stub |
+| 27 | Mahindra Manulife Mutual Fund | `mahindra_manulife_mutual_fund.py` | Stub |
+| 28 | Mirae Asset Mutual Fund | `mirae_asset_mutual_fund.py` | Stub |
+| 29 | Motilal Oswal Mutual Fund | `motilal_oswal_mutual_fund.py` | Stub |
+| 30 | Navi Mutual Fund | `navi_mutual_fund.py` | Stub |
+| 31 | Nippon India Mutual Fund | `nippon_india_mutual_fund.py` | Stub |
+| 32 | NJ Mutual Fund | `nj_mutual_fund.py` | Stub |
+| 33 | Old Bridge Mutual Fund | `old_bridge_mutual_fund.py` | Stub |
+| 34 | PGIM India Mutual Fund | `pgim_india_mutual_fund.py` | Stub |
+| 35 | PPFAS Mutual Fund | `ppfas_mutual_fund.py` | Stub |
+| 36 | Quant Mutual Fund | `quant_mutual_fund.py` | Stub |
+| 37 | Quantum Mutual Fund | `quantum_mutual_fund.py` | Stub |
+| 38 | SAMCO Mutual Fund | `samco_mutual_fund.py` | Stub |
+| 39 | SBI Mutual Fund | `sbi_mutual_fund.py` | Stub |
+| 40 | Shriram Mutual Fund | `shriram_mutual_fund.py` | Stub |
+| 41 | Sundaram Mutual Fund | `sundaram_mutual_fund.py` | Stub |
+| 42 | Tata Mutual Fund | `tata_mutual_fund.py` | Stub |
+| 43 | Taurus Mutual Fund | `taurus_mutual_fund.py` | Stub |
+| 44 | The Wealth Company Mutual Fund | `the_wealth_company_mutual_fund.py` | Stub |
+| 45 | Trust Mutual Fund | `trust_mutual_fund.py` | Stub |
+| 46 | Unifi Mutual Fund | `unifi_mutual_fund.py` | Stub |
+| 47 | Union Mutual Fund | `union_mutual_fund.py` | Stub |
+| 48 | UTI Mutual Fund | `uti_mutual_fund.py` | Stub |
+| 49 | WhiteOak Capital Mutual Fund | `whiteoak_capital_mutual_fund.py` | Stub |
+
+---
+
+## Known Issues / Follow-ups
+
+| AMC | Issue | Status |
+|-----|-------|--------|
+| Bandhan Mutual Fund | "Bandhan Large and Mid Cap Fund" not found in dropdown — name on site likely differs | Open |
+| Aditya Birla Sun Life | July 2025 ZIP downloaded but no Excel found inside | Open |
+
+---
+
+## Progress Summary
+
+- **Completed:** 6 / 49 drivers (12%)
+- **Pending:** 43 / 49 drivers (88%)
+- **Last updated:** 2026-04-15
