@@ -14,6 +14,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 4 | Bajaj Finserv Mutual Fund | `bajaj_finserv_mutual_fund.py` | 2026-04-14 | Dropdown interface; iterates Financial Year tabs to collect all months |
 | 5 | Bandhan Mutual Fund | `bandhan_mutual_fund.py` | 2026-04-14 | SPA (React); dismisses CleverTap push-notification overlay (`#wzrk-cancel`); clicks `input[readonly]` to open fund dropdown; uses `page.expect_download()` per entry |
 | 6 | Bank of India Mutual Fund | `bank_of_india_mutual_fund.py` | 2026-04-15 | jQuery datepicker (readonly inputs); sets date range 01/01/2018 → today via JS; clicks Search button; downloads via `requests.Session()` (query-string stripped before extension check) |
+| 7 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | 2026-04-16 | Year + Month `<select>` dropdowns → click `#customSearchBtn` → scrape `.pdf-item a.pdf-title` links; dual-mode: 2018–Aug 2021 was one consolidated file ("Monthly Portfolio All Equity Schemes" / "CRMF MONTHLY PORTFOLIO ISIN REPORT") saved flat under `{year}/`; post-Aug 2021 has per-fund files filtered by EQUITY_INCLUDE/EXCLUDE and saved under `{fund_slug}/{year}/`; fund name validated to contain "Canara Robeco" to reject badly-formed titles; downloads via `requests.Session()` |
 
 ---
 
@@ -78,6 +79,6 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 ## Progress Summary
 
-- **Completed:** 6 / 49 drivers (12%)
-- **Pending:** 43 / 49 drivers (88%)
-- **Last updated:** 2026-04-15
+- **Completed:** 7 / 49 drivers (14%)
+- **Pending:** 42 / 49 drivers (86%)
+- **Last updated:** 2026-04-16

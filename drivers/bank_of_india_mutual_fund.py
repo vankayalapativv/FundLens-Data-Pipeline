@@ -11,11 +11,11 @@ MONTH_MAP = {
     "JANUARY": "January", "FEBRUARY": "February", "MARCH": "March",
     "APRIL": "April", "MAY": "May", "JUNE": "June",
     "JULY": "July", "AUGUST": "August", "SEPTEMBER": "September",
-    "OCTOBER": "October",   "NOVEMBER": "November",  "DECEMBER": "December",
-    "JAN": "January",  "FEB": "February", "MAR": "March",
-    "APR": "April",    "JUN": "June",     "JUL": "July",
-    "AUG": "August",   "SEP": "September","SEPT": "September",
-    "OCT": "October",  "NOV": "November", "DEC": "December",
+    "OCTOBER": "October", "NOVEMBER": "November", "DECEMBER": "December",
+    "JAN": "January", "FEB": "February", "MAR": "March",
+    "APR": "April", "JUN": "June", "JUL": "July",
+    "AUG": "August", "SEP": "September","SEPT": "September",
+    "OCT": "October", "NOV": "November", "DEC": "December",
 }
 
 MONTH_KEYS_ORDERED = [
