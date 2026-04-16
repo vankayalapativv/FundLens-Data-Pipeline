@@ -1,6 +1,6 @@
 # FundLens Data Pipeline — Progress Documentation
 
-> **Last Updated:** April 16, 2026  
+> **Last Updated:** April 16, 2026 (DSP added)  
 > **Project Goal:** Automate scraping of Monthly Portfolio Disclosure Excel files from Indian Mutual Fund (AMC) websites using Python + Playwright.
 
 ---
@@ -89,8 +89,8 @@ FundLens-Data-Pipeline/
                 └── capitalmind_mutual_fund_capitalmind_flexi_cap_fund_March_2024.xlsx
 ```
 
-**Completed drivers:** 8 / 49  
-**Stub drivers remaining:** 41 / 49
+**Completed drivers:** 9 / 49  
+**Stub drivers remaining:** 40 / 49
 
 ---
 
@@ -383,7 +383,42 @@ Dual-mode storage:
 
 ---
 
-### 🔲 All Other Drivers (41 stubs)
+### ✅ `drivers/dsp_mutual_fund.py`
+
+**Website:** https://www.dspim.com (Mandatory Disclosures → Portfolio Disclosures page)  
+**Technique:** Scrape static `.faux-row.w-row` links from Webflow-rendered page; download ZIP + extract equity Excel  
+**Download method:** `requests.get()` → ZIP download → `zipfile` extraction
+
+**How it works:**
+
+**Phase 1 — `get_files()` (scan):**
+1. `wait_for_load_state("networkidle")` + `time.sleep(2)` for Webflow JS render
+2. JS scrape: `document.querySelectorAll('.faux-row.w-row')` → find `<a href="...zip">` in each row
+3. Parse month + year from link text (handles full names: `"March 31, 2026"` and abbreviations: `"Jan 31, 2019"`, `"Apr 30"`)
+4. Skip entries containing `(temp)` — these are placeholder rows pointing to wrong ZIPs
+5. Filter to **January 2022 – present** (`TARGET_YEARS = 2022–2026`)
+6. Deduplicate by URL (the page has one duplicate December 2020 entry)
+
+**Phase 2 — `download_selected_files()` (download):**
+1. Download each ZIP with `requests.Session()`
+2. Call `_extract_equity()`:
+   - **Pass 1:** find Excel member where basename contains `"equity"` (case-insensitive)
+   - **Pass 2 fallback:** find any Excel member whose basename does NOT contain `"debt"`
+   - Logs ZIP contents if neither pass finds a match
+3. Rename extracted file to `dsp_mutual_fund_{Month}_{Year}.{ext}`
+4. Always delete the ZIP in a `finally` block (even on extraction failure)
+
+**Storage:**
+```
+storage/dsp_mutual_fund/{year}/
+    dsp_mutual_fund_{Month}_{Year}.xlsx
+```
+
+**Target range:** January 2022 → present (not 2018 — earlier ZIPs are available on the site but out of scope per project spec)
+
+---
+
+### 🔲 All Other Drivers (40 stubs)
 
 All remaining AMC drivers are **stub files** — they contain a valid `SiteDriver` class that inherits from `BaseAMCDriver` but have no custom logic yet.
 
@@ -399,7 +434,7 @@ class SiteDriver(BaseAMCDriver):
 ```
 angel_one_mutual_fund.py         axis_mutual_fund.py
 baroda_bnp_paribas_mutual_fund.py  choice_mutual_fund.py
-dsp_mutual_fund.py               edelweiss_mutual_fund.py
+edelweiss_mutual_fund.py
 franklin_templeton_mutual_fund.py  groww_mutual_fund.py
 hdfc_mutual_fund.py              helios_mutual_fund.py
 hsbc_mutual_fund.py              icici_prudential_mutual_fund.py
@@ -572,6 +607,7 @@ storage/canara_robeco_mutual_fund/
 | **Bank of India Mutual Fund** driver | ✅ Implemented & tested |
 | **Canara Robeco Mutual Fund** driver | ✅ Implemented & tested (dual-mode + full pagination) |
 | **Capitalmind Mutual Fund** driver | ✅ Implemented & tested |
+| **DSP Mutual Fund** driver | ✅ Implemented & tested |
 
 ### 🔲 Pending
 

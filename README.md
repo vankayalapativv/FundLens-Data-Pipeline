@@ -54,7 +54,8 @@ FundLens-Data-Pipeline/
 │   ├── bank_of_india_mutual_fund.py          # ✅ Complete
 │   ├── canara_robeco_mutual_fund.py          # ✅ Complete
 │   ├── capitalmind_mutual_fund.py            # ✅ Complete
-│   └── ... (41 stub drivers)
+│   ├── dsp_mutual_fund.py                    # ✅ Complete
+│   └── ... (40 stub drivers)
 │
 ├── utils/
 │   └── string_helpers.py          # slugify() helper
@@ -171,7 +172,7 @@ storage/bandhan_mutual_fund/bandhan_small_cap_fund/2026/...
 | 10 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | ✅ Complete |
 | 11 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | ✅ Complete |
 | 12 | Choice Mutual Fund | `choice_mutual_fund.py` | 🔧 Stub |
-| 13 | DSP Mutual Fund | `dsp_mutual_fund.py` | 🔧 Stub |
+| 13 | DSP Mutual Fund | `dsp_mutual_fund.py` | ✅ Complete |
 | 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | 🔧 Stub |
 | 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | 🔧 Stub |
 | 16 | Groww Mutual Fund | `groww_mutual_fund.py` | 🔧 Stub |
@@ -209,7 +210,7 @@ storage/bandhan_mutual_fund/bandhan_small_cap_fund/2026/...
 | 48 | UTI Mutual Fund | `uti_mutual_fund.py` | 🔧 Stub |
 | 49 | WhiteOak Capital Mutual Fund | `whiteoak_capital_mutual_fund.py` | 🔧 Stub |
 
-**Progress: 8 / 49 complete (16%)**
+**Progress: 9 / 49 complete (18%)**
 
 ---
 
