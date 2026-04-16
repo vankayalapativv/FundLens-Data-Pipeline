@@ -16,7 +16,8 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 6 | Bank of India Mutual Fund | `bank_of_india_mutual_fund.py` | 2026-04-15 | jQuery datepicker (readonly inputs); sets date range 01/01/2018 → today via JS; clicks Search button; downloads via `requests.Session()` (query-string stripped before extension check) |
 | 7 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | 2026-04-16 | Direct URL navigation `?filteryear=&filtermonth=&pagination=`; dual-mode: 2018–Aug 2021 consolidated file saved flat under `{year}/`; post-Aug 2021 per-fund files under `{fund_slug}/{year}/`; strip-based fund name parser handles inconsistent title formats (MD- prefix, -Feb date suffix); `a.next` pagination detection |
 | 8 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | 2026-04-16 | Dismisses "NOT A US PERSON" declaration modal (`#onload button.blue-button`); clicks `#v-pills-home-tab5` (Monthly Portfolio tab — tab5, NOT tab4 which is Fortnightly); scrapes accordion items in `#v-pills-tabContent5` — fund name from `.accordion-header button`, month/year from `.about-text.mt-4 h6`, href from `a.download-dotted-button`; equity-only filter (only Flexi Cap passes — Liquid, Multi Asset, Arbitrage excluded); `load` + `time.sleep(3)` instead of `networkidle` (site never reaches idle); downloads via `requests.Session()` |
-| 9 | DSP Mutual Fund | `dsp_mutual_fund.py` | 2026-04-16 | Scrapes `.faux-row.w-row a[href$='.zip']` links from static Webflow page; parses month+year from link text (handles full + abbreviated month names); skips `(temp)` placeholder entries; downloads ZIP via `requests.Session()`; extracts equity Excel (Pass 1: filename contains 'equity'; Pass 2: excludes 'debt'); deletes ZIP after extraction; target range Jan 2022 – present; storage flat `{year}/dsp_mutual_fund_{Month}_{Year}.{ext}` |
+| 9 | DSP Mutual Fund | `dsp_mutual_fund.py` | 2026-04-16 | Scrapes `.faux-row.w-row a[href$='.zip']` links from static Webflow page; parses month+year from link text (handles full + abbreviated month names); skips `(temp)` placeholder entries; downloads ZIP via `requests.Session()`; extracts equity Excel (Pass 1: filename contains 'equity'; Pass 2: excludes 'debt'); deletes ZIP after extraction; target range Jan 2022 – present; storage flat `{year}/dsp_mutual_fund_{Month}_{Year}.{ext}`; `load` + `time.sleep(4)` (networkidle never fires) |
+| 10 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | 2026-04-16 | Angular SPA with Angular Material `mat-select` year dropdown; click "Portfolio of scheme(s)" left tab → "Monthly Portfolio and Risk-o-Meter" inner tab; open `mat-select[placeholder="Select Year"]` to read available years from CDK overlay `mat-option`; iterate years, select each, scrape `#content_1 ul.innerDownloadTabs li a[href]` + `p.tabFontCss` text; URLs contain spaces → percent-encode with `.replace(' ', '%20')` before `requests.get()`; direct `.xlsx` download (no ZIP); storage flat `{year}/edelweiss_mutual_fund_{Month}_{Year}.xlsx` |
 
 ---
 
@@ -24,10 +25,10 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 | # | AMC Name | Driver File | Status |
 |---|----------|-------------|--------|
-| 10 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
-| 11 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
-| 12 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
-| 13 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
+| 11 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
+| 12 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
+| 13 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
+| 14 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
 | 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | Stub |
 | 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | Stub |
 | 16 | Groww Mutual Fund | `groww_mutual_fund.py` | Stub |
@@ -78,6 +79,6 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 ## Progress Summary
 
-- **Completed:** 9 / 49 drivers (18%)
-- **Pending:** 40 / 49 drivers (82%)
+- **Completed:** 10 / 49 drivers (20%)
+- **Pending:** 39 / 49 drivers (80%)
 - **Last updated:** 2026-04-16
