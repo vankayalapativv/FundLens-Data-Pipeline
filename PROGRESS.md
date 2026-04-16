@@ -1,6 +1,6 @@
 # FundLens Data Pipeline — Progress Documentation
 
-> **Last Updated:** April 14, 2026  
+> **Last Updated:** April 16, 2026  
 > **Project Goal:** Automate scraping of Monthly Portfolio Disclosure Excel files from Indian Mutual Fund (AMC) websites using Python + Playwright.
 
 ---
@@ -24,13 +24,17 @@
 
 **FundLens-Data-Pipeline** is a Python-based automation tool that:
 
-- Reads a list of ~50 Indian AMC (Asset Management Company) websites from an Excel registry (`amc_links_registry.xlsx`)
+- Reads a list of 49 Indian AMC (Asset Management Company) websites from an Excel registry (`amc_links_registry.xlsx`)
 - Opens each website in a real Chromium browser (via Playwright) to handle JavaScript-heavy pages
 - Navigates to the "Monthly Portfolio Disclosure" section on each site
 - Downloads the Excel files (`.xls`, `.xlsx`, `.xlsb`) for the years **2018 to 2026**
 - Saves them in a clean, organised folder structure:
   ```
   storage/{amc_slug}/{year}/{amc_slug}_{Month}_{Year}.xlsx
+  ```
+  For per-fund AMCs (Bandhan, Canara Robeco, Capitalmind):
+  ```
+  storage/{amc_slug}/{fund_slug}/{year}/{amc_slug}_{fund_slug}_{Month}_{Year}.xlsx
   ```
 
 ---
@@ -44,6 +48,8 @@ FundLens-Data-Pipeline/
 ├── amc_links_registry.xlsx        # Source of truth: AMC names + URLs
 ├── requirements.txt               # Python dependencies
 ├── setup.sh                       # Manual environment setup script
+├── DRIVER_LOG.md                  # Per-driver development log
+├── PROGRESS.md                    # This file
 │
 ├── core/
 │   ├── base_driver.py             # Fallback generic driver (all AMCs inherit from this)
@@ -54,27 +60,37 @@ FundLens-Data-Pipeline/
 │
 ├── drivers/                       # One Python file per AMC
 │   ├── __init__.py
-│   ├── 360_one_mutual_fund.py     ✅ Fully implemented
-│   ├── aditya_birla_sun_life_mutual_fund.py  ✅ Fully implemented
-│   ├── abakkus_mutual_fund.py     ✅ Fully implemented
-│   ├── hdfc_mutual_fund.py        🔲 Stub (needs implementation)
-│   ├── sbi_mutual_fund.py         🔲 Stub (needs implementation)
-│   └── ... (47 more stubs)
+│   ├── 360_one_mutual_fund.py                # ✅ Fully implemented
+│   ├── abakkus_mutual_fund.py                # ✅ Fully implemented
+│   ├── aditya_birla_sun_life_mutual_fund.py  # ✅ Fully implemented
+│   ├── bajaj_finserv_mutual_fund.py          # ✅ Fully implemented
+│   ├── bandhan_mutual_fund.py                # ✅ Fully implemented
+│   ├── bank_of_india_mutual_fund.py          # ✅ Fully implemented
+│   ├── canara_robeco_mutual_fund.py          # ✅ Fully implemented
+│   ├── capitalmind_mutual_fund.py            # ✅ Fully implemented
+│   └── ... (41 stub drivers)
 │
 └── storage/                       # Downloaded files land here (auto-created)
     ├── 360_one_mutual_fund/
-    │   ├── 2024/
-    │   │   └── 360_one_mutual_fund_February_2024.xlsx
-    │   └── ...
+    │   └── 2024/
+    │       └── 360_one_mutual_fund_February_2024.xlsx
     ├── aditya_birla_sun_life_mutual_fund/
-    │   ├── 2018/
-    │   │   └── aditya_birla_sun_life_mutual_fund_March_2018.xlsb
-    │   └── ...
-    └── abakkus_mutual_fund/
-        └── ...
+    │   └── 2018/
+    │       └── aditya_birla_sun_life_mutual_fund_March_2018.xlsb
+    ├── canara_robeco_mutual_fund/
+    │   ├── 2019/                                   ← consolidated pre-Aug 2021
+    │   │   └── canara_robeco_mutual_fund_March_2019.xlsx
+    │   └── canara_robeco_flexi_cap_fund/            ← per-fund post-Aug 2021
+    │       └── 2023/
+    │           └── canara_robeco_mutual_fund_canara_robeco_flexi_cap_fund_March_2023.xlsx
+    └── capitalmind_mutual_fund/
+        └── capitalmind_flexi_cap_fund/
+            └── 2024/
+                └── capitalmind_mutual_fund_capitalmind_flexi_cap_fund_March_2024.xlsx
 ```
 
-**Total drivers:** 50 (3 fully implemented, 47 stubs awaiting implementation)
+**Completed drivers:** 8 / 49  
+**Stub drivers remaining:** 41 / 49
 
 ---
 
@@ -133,6 +149,7 @@ Converts an AMC display name into a safe, consistent file/folder/module name:
 ```
 "Aditya Birla Sun Life Mutual Fund" → "aditya_birla_sun_life_mutual_fund"
 "360 ONE Mutual Fund"               → "360_one_mutual_fund"
+"Capitalmind Mutual Fund"           → "capitalmind_mutual_fund"
 ```
 
 Rules:
@@ -174,7 +191,7 @@ Every custom driver in `drivers/` inherits from this class and overrides both me
 2. Strip column header whitespace (df.columns.str.strip())
 3. Create storage/ folder
 4. Launch Playwright → Chromium browser (headed, 1920×1080)
-5. For each AMC (currently head(5) for testing):
+5. For each AMC row in the registry:
    a. Print header banner
    b. Open new browser page/tab
    c. Navigate to AMC URL  (timeout: 120 seconds)
@@ -188,21 +205,21 @@ Every custom driver in `drivers/` inherits from this class and overrides both me
 ### Dynamic Driver Loading
 
 ```python
-slug = slugify(amc_name)                           # e.g. "aditya_birla_sun_life_mutual_fund"
-module = importlib.import_module(f"drivers.{slug}") # loads drivers/aditya_birla_sun_life_mutual_fund.py
+slug = slugify(amc_name)                           # e.g. "canara_robeco_mutual_fund"
+module = importlib.import_module(f"drivers.{slug}") # loads drivers/canara_robeco_mutual_fund.py
 driver = module.SiteDriver(page)                    # every driver class is named SiteDriver
 ```
 
 If no custom driver file exists (or it throws an import error), the pipeline falls back to `BaseAMCDriver` automatically.
 
-### Testing Mode
+### Slice Control in `main.py`
 
 ```python
-for index, row in df.head(5).iterrows():  # TODO: remove head(5) to process all AMCs
+for index, row in df.iloc[10:11].iterrows():  # adjust slice to target specific AMC rows
 ```
 
-During development, only the first 5 AMCs from the registry are processed per run.  
-To run all AMCs, change `df.head(5)` → `df.iterrows()`.
+During development, adjust the `iloc` slice to target individual AMC rows for testing.  
+To run all AMCs in one pass, change to `df.iterrows()`.
 
 ---
 
@@ -212,7 +229,7 @@ To run all AMCs, change `df.head(5)` → `df.iterrows()`.
 
 **Website:** https://archive.iiflmf.com  
 **Technique:** iframe navigation + DOM scraping via `page.evaluate()`  
-**Method:** `requests.get()` direct download  
+**Download method:** `requests.get()` direct download
 
 **How it works:**
 1. Wait for an `<iframe>` to load on the 360 ONE page
@@ -222,7 +239,7 @@ To run all AMCs, change `df.head(5)` → `df.iterrows()`.
    - `<h4>` tags = year headings
    - `<ul>` → `<a>` tags = monthly download links
 5. Filter: keep only `.xls`/`.xlsx` links for years 2018–2026
-6. Download each file and save as `360_one_mutual_fund_{Month}_{Year}.xlsx`
+6. Download each file: `360_one_mutual_fund_{Month}_{Year}.xlsx`
 
 ---
 
@@ -230,77 +247,143 @@ To run all AMCs, change `df.head(5)` → `df.iterrows()`.
 
 **Website:** https://mutualfund.adityabirlacapital.com  
 **Technique:** Checkbox interaction → Playwright `expect_download()` → ZIP extraction  
-**Method:** Browser-triggered download (the site generates a signed URL dynamically)
+**Download method:** Browser-triggered download (signed URL, no static href)
 
 **How it works:**
 
 **Phase 1 — `get_files()` (scan):**
-1. Wait for the loading spinner (`.firstAccLoading`) to disappear (up to 60 seconds)
-2. Wait for checkbox `<input>` elements to appear in the DOM (up to 60 seconds)
-3. Note: The "Monthly Portfolio" accordion is **already open by default** — no accordion click needed
-4. Run JavaScript to extract from every `<li>` entry:
-   - `checkbox.id` → used to find and click the label
-   - `span.innerText` → contains "Month Year" (e.g. "March 2024")
-   - `a.afDowloadCss href` → the ZIP download URL
-5. Filter: keep only entries where the text contains a year in 2018–2026
-6. Return a list of `{checkbox_id, year, month, href}` dicts
+1. Wait for loading spinner (`.firstAccLoading`) to disappear (up to 60 s)
+2. Wait for checkbox `<input>` elements to appear
+3. Run JS to extract from every `<li>`: `checkbox.id`, `span.innerText` (month+year), `a.afDowloadCss href`
+4. Filter: keep only entries for years 2018–2026
+5. Return list of `{checkbox_id, year, month, href}` dicts
 
 **Phase 2 — `download_selected_files()` (download):**
-1. For each entry, scroll to its row
-2. Click `label[for='{checkbox_id}']` — **must click the label, not the input** (site JS is bound to the label's click event)
-3. Wait for `a.afDowloadCss` to become visible (the AFHide CSS class is removed by the label click)
-4. Use `page.expect_download()` context manager to capture the browser-triggered download
-5. Save the downloaded `.zip` file to `storage/{slug}/{year}/`
-6. Call `_extract_and_rename()` to unzip the Excel file and rename it cleanly
-7. Click the label again to uncheck the checkbox (reset the row state)
-
-**Key helper — `_extract_and_rename()`:**
-- Opens the ZIP using Python's `zipfile` module
-- Filters out `__MACOSX/` metadata entries and hidden dot-files
-- Accepts `.xls`, `.xlsx`, and `.xlsb` (important: pre-2019 files are `.xlsb` format)
-- Renames the extracted file to `{slug}_{Month}_{Year}.{ext}`
-- Always deletes the `.zip` file after extraction
-
-**Key helper — `_already_downloaded()`:**
-- Checks if any variant (`.xlsx`, `.xls`, `.xlsb`) of the file already exists on disk
-- Skips download if found → safe to re-run without re-downloading
+1. Click `label[for='{checkbox_id}']` (must click label — JS is bound there, not the input)
+2. Wait for `a.afDowloadCss` to become visible (AFHide removed by label click)
+3. Use `page.expect_download()` to capture the browser-triggered ZIP download
+4. Call `_extract_and_rename()`: unzip → find `.xls`/`.xlsx`/`.xlsb` → rename → delete ZIP
+5. Click label again to uncheck and reset the row
 
 ---
 
 ### ✅ `drivers/abakkus_mutual_fund.py`
 
 **Website:** https://www.abakkusmf.com  
-**Technique:** Bootstrap modal dismissal + scoped DOM scraping + `requests.get()` download  
-**Method:** `requests.get()` direct download
+**Technique:** Bootstrap modal dismissal + scoped DOM scraping  
+**Download method:** `requests.get()` direct download
+
+**How it works:**
+1. Click `button.blue-button` inside the "I Agree" modal, wait for overlay to disappear
+2. Run JS **scoped to `#v-pills-tabContent0`** (Monthly Portfolio Disclosure tab only) to extract `h6` date labels + `a.download-dotted-button` hrefs
+3. Filter out non-Excel files in-JS; filter by year 2018–2026 in Python
+4. Download: `abakkus_mutual_fund_{Month}_{Year}.{ext}`
+
+---
+
+### ✅ `drivers/bajaj_finserv_mutual_fund.py`
+
+**Website:** Bajaj Finserv AMC site  
+**Technique:** Dropdown interface — iterates Financial Year tabs  
+**Download method:** `requests.get()` direct download
+
+**How it works:**
+1. Iterates through dropdown Financial Year options
+2. For each FY tab, collects all monthly portfolio links
+3. Parses month and year from link text/filename
+4. Filters: equity funds only, years 2018–2026
+5. Download: `bajaj_finserv_mutual_fund_{Month}_{Year}.{ext}`
+
+---
+
+### ✅ `drivers/bandhan_mutual_fund.py`
+
+**Website:** Bandhan Mutual Fund SPA (React)  
+**Technique:** Dismiss CleverTap overlay → click readonly dropdown → `page.expect_download()` per entry  
+**Download method:** Browser-triggered download
+
+**How it works:**
+1. Dismiss push-notification overlay (`#wzrk-cancel` button)
+2. Click `input[readonly]` to open fund dropdown
+3. For each fund, select from dropdown, then iterate months
+4. Use `page.expect_download()` context manager to capture each file
+
+**Known issue:** "Bandhan Large and Mid Cap Fund" not found in dropdown — site name likely differs.
+
+---
+
+### ✅ `drivers/bank_of_india_mutual_fund.py`
+
+**Website:** https://www.boimf.in  
+**Technique:** jQuery datepicker (readonly inputs) set via JS → Search button → scrape all DOM rows  
+**Download method:** `requests.get()` direct download
+
+**How it works:**
+1. `wait_for_load_state("load")` + `time.sleep(3)` (BOI has persistent background requests that prevent `networkidle`)
+2. Click `a[href="#t2"]` to activate the Monthly Portfolio tab
+3. Set date range `01/01/2018 → today` via JS (bypass readonly, dispatch `change` events)
+4. Click `#SearchNoCategory` — wait for `tbody#Documents tr` to appear
+5. Pull all `<a>` tags from DOM (hidden paginated rows are all present in DOM)
+6. Filter: `MONTHLY-PORTFOLIO` in text, Excel extension, year in target range
+7. Strip query string before extension check (URLs end with `?sfvrsn=...`)
+8. Download: `bank_of_india_mutual_fund_{Month}_{Year}.{ext}`
+
+---
+
+### ✅ `drivers/canara_robeco_mutual_fund.py`
+
+**Website:** https://www.canararobeco.com/documents/statutory-disclosures/scheme-dashboard/scheme-monthly-portfolio/  
+**Technique:** Direct URL pagination (`?filteryear=&filtermonth=&pagination=N`) — no dropdown interaction  
+**Download method:** `requests.get()` direct download
 
 **How it works:**
 
 **Phase 1 — `get_files()` (scan):**
-1. Wait for `button.blue-button` (the "I Agree" modal button) to appear and click it
-2. Wait for `#onload` (the modal overlay) to fully disappear
-3. Wait for `a.download-dotted-button` links to be present on the main page
-4. Run JavaScript **scoped to `#v-pills-tabContent0`** (the Monthly Portfolio Disclosure tab pane only):
-   - For each `.about-text` div in that section:
-     - Extract `h6.innerText` → date label (e.g. "December 31, 2025")
-     - Extract `a.download-dotted-button href` → file URL
-   - **Filter out non-Excel files** (PDFs, etc.) inside the JS using a regex: `\.(xls|xlsx|xlsb)$`
-5. Back in Python, filter by year (2018–2026) and extract month from the date text
-6. Return a list of `{url, year, month, ext}` dicts
-
-> **Why scope to `#v-pills-tabContent0`?**  
-> The page has multiple tab sections (Annual Report, Half-Yearly, etc.), each containing `.about-text` divs with `.download-dotted-button` links. Without scoping, the JS was returning **171 entries** from every section, including PDFs, annual reports, and duplicate month entries.  
-> Scoping to `#v-pills-tabContent0` (the active Monthly Portfolio Disclosure tab) reduces this to only the correct ~10–20 Excel files.
+1. Constructs URL directly for every combination of `year × month × page`
+2. Navigates to each URL; checks for results with `_has_results()`
+3. Advances pages while `_has_next_page()` detects `.custom-pagination a.next`
+4. For each link, classifies as:
+   - **Consolidated** (pre-Aug 2021): matches patterns like `"crmf monthly portfolio"`, `"all equity scheme"` — one file covers all equity funds
+   - **Per-fund** (post-Aug 2021): matches active equity fund names via `EQUITY_INCLUDE` list
+5. `_parse_fund_name()` strips leading code prefix (`LC –`, `MD-`, `CF –`) and trailing date suffix (`– Mar 2022`, `-Feb 2023`) using regex
 
 **Phase 2 — `download_selected_files()` (download):**
-1. Build the year-based folder path
-2. Build the target filename: `abakkus_mutual_fund_{Month}_{Year}.{ext}`
-3. Skip if already exists on disk
-4. Download with `requests.get()` using a browser-like User-Agent header
-5. Save to `storage/abakkus_mutual_fund/{year}/{filename}`
+
+Dual-mode storage:
+- **Consolidated:** `canara_robeco_mutual_fund/{year}/canara_robeco_mutual_fund_{Month}_{Year}.{ext}`
+- **Per-fund:** `canara_robeco_mutual_fund/{fund_slug}/{year}/canara_robeco_mutual_fund_{fund_slug}_{Month}_{Year}.{ext}`
+
+**Active equity funds covered:** Flexi Cap, Small Cap, Value Fund, Large & Mid Cap, Mid Cap, Large Cap, Infrastructure, Banking and Financial Services, Manufacturing Fund, Consumer Trends
 
 ---
 
-### 🔲 All Other Drivers (47 stubs)
+### ✅ `drivers/capitalmind_mutual_fund.py`
+
+**Website:** https://capitalmindmf.com/statutory-disclosures.html  
+**Technique:** Dismiss "NOT A US PERSON" modal → click Monthly Portfolio tab → scrape Bootstrap accordion  
+**Download method:** `requests.get()` direct download
+
+**How it works:**
+
+**Phase 1 — `get_files()` (scan):**
+1. `wait_for_load_state("load")` + `time.sleep(3)` (site never reaches `networkidle`)
+2. Dismiss modal: `document.querySelector('#onload button.blue-button').click()`
+3. Click Monthly Portfolio tab: `document.querySelector('#v-pills-home-tab5').click()`
+   - Note: `tab5` = Monthly Portfolio; `tab4` = Fortnightly Portfolio (common confusion)
+4. Scrape `#v-pills-tabContent5` accordion:
+   - Fund name from `.accordion-header button`
+   - File blocks from `.about-text.mt-4` only (`.mb-3` = section headers with no link — skipped automatically)
+   - Month/year from `h6` inside each block
+   - Download link from `a.download-dotted-button[href]`
+5. Equity filter — only **Capitalmind Flexi Cap Fund** passes (Liquid, Multi Asset, Arbitrage excluded)
+6. `_parse_label()` rejects section headers like `"FY 2025 - 2026"`
+
+**Phase 2 — `download_selected_files()` (download):**
+- Storage: `capitalmind_mutual_fund/{fund_slug}/{year}/capitalmind_mutual_fund_{fund_slug}_{Month}_{Year}.{ext}`
+
+---
+
+### 🔲 All Other Drivers (41 stubs)
 
 All remaining AMC drivers are **stub files** — they contain a valid `SiteDriver` class that inherits from `BaseAMCDriver` but have no custom logic yet.
 
@@ -312,31 +395,29 @@ class SiteDriver(BaseAMCDriver):
     pass  # Falls back to BaseAMCDriver's generic logic
 ```
 
-**All stub driver files:**
+**Remaining stubs:**
 ```
 angel_one_mutual_fund.py         axis_mutual_fund.py
-bajaj_finserv_mutual_fund.py     bandhan_mutual_fund.py
-bank_of_india_mutual_fund.py     baroda_bnp_paribas_mutual_fund.py
-canara_robeco_mutual_fund.py     capitalmind_mutual_fund.py
-choice_mutual_fund.py            dsp_mutual_fund.py
-edelweiss_mutual_fund.py         franklin_templeton_mutual_fund.py
-groww_mutual_fund.py             hdfc_mutual_fund.py
-helios_mutual_fund.py            hsbc_mutual_fund.py
-icici_prudential_mutual_fund.py  invesco_mutual_fund.py
-iti_mutual_fund.py               jio_blackrock_mutual_fund.py
-jm_financial_mutual_fund.py      kotak_mahindra_mutual_fund.py
-lic_mutual_fund.py               mahindra_manulife_mutual_fund.py
-mirae_asset_mutual_fund.py       motilal_oswal_mutual_fund.py
-navi_mutual_fund.py              nippon_india_mutual_fund.py
-nj_mutual_fund.py                old_bridge_mutual_fund.py
-pgim_india_mutual_fund.py        ppfas_mutual_fund.py
-quant_mutual_fund.py             quantum_mutual_fund.py
-samco_mutual_fund.py             sbi_mutual_fund.py
-shriram_mutual_fund.py           sundaram_mutual_fund.py
-tata_mutual_fund.py              taurus_mutual_fund.py
-the_wealth_company_mutual_fund.py  trust_mutual_fund.py
-unifi_mutual_fund.py             union_mutual_fund.py
-uti_mutual_fund.py               whiteoak_capital_mutual_fund.py
+baroda_bnp_paribas_mutual_fund.py  choice_mutual_fund.py
+dsp_mutual_fund.py               edelweiss_mutual_fund.py
+franklin_templeton_mutual_fund.py  groww_mutual_fund.py
+hdfc_mutual_fund.py              helios_mutual_fund.py
+hsbc_mutual_fund.py              icici_prudential_mutual_fund.py
+invesco_mutual_fund.py           iti_mutual_fund.py
+jio_blackrock_mutual_fund.py     jm_financial_mutual_fund.py
+kotak_mahindra_mutual_fund.py    lic_mutual_fund.py
+mahindra_manulife_mutual_fund.py   mirae_asset_mutual_fund.py
+motilal_oswal_mutual_fund.py     navi_mutual_fund.py
+nippon_india_mutual_fund.py      nj_mutual_fund.py
+old_bridge_mutual_fund.py        pgim_india_mutual_fund.py
+ppfas_mutual_fund.py             quant_mutual_fund.py
+quantum_mutual_fund.py           samco_mutual_fund.py
+sbi_mutual_fund.py               shriram_mutual_fund.py
+sundaram_mutual_fund.py          tata_mutual_fund.py
+taurus_mutual_fund.py            the_wealth_company_mutual_fund.py
+trust_mutual_fund.py             unifi_mutual_fund.py
+union_mutual_fund.py             uti_mutual_fund.py
+whiteoak_capital_mutual_fund.py
 ```
 
 ---
@@ -362,50 +443,68 @@ uti_mutual_fund.py               whiteoak_capital_mutual_fund.py
 ---
 
 ### Bug 4 — Aditya Birla: files not downloading at all
-**Cause:** The code was calling `self.page.click(f"#{checkbox_id}")` — clicking the raw `<input>` element directly. The site's JavaScript event listener is bound to the `<label>`, not the `<input>`, so clicking the input had no visible effect.  
-**Fix:** Changed to `self.page.locator(f"label[for='{checkbox_id}']").click()` — clicking the label triggers the JS handler which removes the `AFHide` class and reveals the download button.
+**Cause:** The code was calling `self.page.click(f"#{checkbox_id}")` — clicking the raw `<input>` element. The site's JS event listener is bound to the `<label>`, not the `<input>`.  
+**Fix:** Changed to `self.page.locator(f"label[for='{checkbox_id}']").click()`.
 
 ---
 
 ### Bug 5 — Aditya Birla: "No Excel file found inside ZIP" (2018 files)
-**Cause:** ZIP files for year 2018 contained `.xlsb` (Excel Binary Workbook) files, not `.xls` or `.xlsx`. The extraction code only checked for `.xls` and `.xlsx`.  
-**Fix:** Added `.xlsb` to the list of accepted extensions in `_extract_and_rename()`:
-```python
-if m.lower().endswith((".xls", ".xlsx", ".xlsb"))
-```
-The `_already_downloaded()` helper was also updated to check for `.xlsb`.
+**Cause:** ZIP files for 2018 contained `.xlsb` (Excel Binary Workbook) files. The extraction code only checked for `.xls` and `.xlsx`.  
+**Fix:** Added `.xlsb` to accepted extensions in `_extract_and_rename()` and `_already_downloaded()`.
 
 ---
 
 ### Bug 6 — Aditya Birla: spinner timeout (15 seconds too short)
-**Cause:** On slower connections or cold loads, the page spinner takes longer than 15 seconds to disappear.  
+**Cause:** Slow page load caused the spinner check to time out before it disappeared.  
 **Fix:** Increased spinner wait timeout from `15000` → `60000` ms.
 
 ---
 
 ### Bug 7 — Abakkus: `net::ERR_TIMED_OUT` on page load
-**Cause:** The Abakkus website is slow to load. The default `page.goto()` timeout of `60000` ms was not enough.  
-**Fix:** Increased `page.goto(..., timeout=120000)` in `main.py` from 60 s to **120 seconds**.
+**Cause:** The Abakkus website is slow to load. Default `page.goto()` timeout was insufficient.  
+**Fix:** Increased `page.goto(..., timeout=120000)` in `main.py` from 60 s to 120 s.
 
 ---
 
 ### Bug 8 — Abakkus: 171 files found instead of ~10–20
-**Cause:** The JavaScript in `get_files()` used `document.querySelectorAll('.about-text')` which selected **all** `.about-text` divs across the **entire page** — including every tab section (Annual Reports, Half-Yearly, etc.). This resulted in:
-- 171 total entries (instead of ~10–20)
-- `Unknown` month for entries whose date format didn't match
-- Duplicate month files with different extensions
-- PDF files being returned alongside Excel files
+**Cause:** `document.querySelectorAll('.about-text')` selected all `.about-text` divs across every tab section (Annual Reports, Half-Yearly, etc.).  
+**Fix:** Scoped JS query to `#v-pills-tabContent0` (Monthly Portfolio tab pane) and added in-JS extension filter.
 
-**Fix (two-part):**
-1. Scoped the JS query to `#v-pills-tabContent0` (the Monthly Portfolio Disclosure tab pane):
-   ```javascript
-   const section = document.querySelector('#v-pills-tabContent0');
-   section.querySelectorAll('.about-text').forEach(div => { ... });
-   ```
-2. Added an in-JS filter to reject non-Excel files before returning:
-   ```javascript
-   if (!href.match(/\.(xls|xlsx|xlsb)$/i)) return;
-   ```
+---
+
+### Bug 9 — Canara Robeco: Mid Cap Fund being skipped (`_parse_fund_name` returning None)
+**Cause:** Titles like `'MD- Canara Robeco Mid Cap Fund – Dec 2022'` use no space before the hyphen (`MD-`). The old split-on-`–` approach produced `['MD- Canara Robeco Mid Cap Fund', 'Dec 2022']`, then picked `parts[1]` = `"Dec 2022"` as the fund name → no "canara robeco" → `None` → skipped.  
+**Fix:** Replaced split approach with strip-from-both-ends regex:
+```python
+# Step 1: strip leading code prefix (handles "LC – ", "MD- ", "CF – ", "IN – ")
+t = re.sub(r'^[A-Za-z]{1,4}\s*[-–—]+\s*', '', t).strip()
+# Step 2: strip trailing date suffix (handles "– Mar 2022", "-Feb 2023", "– July-2025")
+t = re.sub(r'\s*[-–—]?\s*[A-Za-z]+[\s-]\d{2,4}$', '', t).strip()
+```
+
+---
+
+### Bug 10 — Canara Robeco: only scraping page 1 of pagination
+**Cause:** The driver was not advancing through pagination pages. Each month can have 2–5 pages of results.  
+**Fix:** Rewrote `get_files()` to construct URLs directly with `?filteryear=&filtermonth=&pagination=N`, incrementing `page_num` while `_has_next_page()` detects `.custom-pagination a.next`.
+
+---
+
+### Bug 11 — Capitalmind: `Timeout 30000ms exceeded` waiting for `networkidle`
+**Cause:** The Capitalmind site has persistent background requests that prevent `networkidle` from ever firing.  
+**Fix:** Switched to `wait_for_load_state("load", timeout=30000)` + `time.sleep(3)`.
+
+---
+
+### Bug 12 — Capitalmind: wrong tab clicked (Fortnightly instead of Monthly Portfolio)
+**Cause:** Initial implementation used `#v-pills-home-tab4` which is the **Fortnightly Portfolio** tab. The **Monthly Portfolio** tab is `#v-pills-home-tab5`.  
+**Fix:** Corrected selector to `#v-pills-home-tab5` and content pane to `#v-pills-tabContent5`.
+
+---
+
+### Bug 13 — Capitalmind: download links not found
+**Cause:** The scraper was looking for generic `a[href]` tags, but the actual download links have class `download-dotted-button`. Also, `.about-text.mb-3` blocks are section headers with no download link and were causing noise.  
+**Fix:** Changed link selector to `a.download-dotted-button[href]` and scoped file-entry blocks to `.about-text.mt-4` only.
 
 ---
 
@@ -420,20 +519,32 @@ storage/
         └── {amc_slug}_{Month}_{Year}.{ext}
 ```
 
-**Examples:**
+For per-fund AMCs (Bandhan, Canara Robeco post-Aug 2021, Capitalmind):
 ```
-storage/aditya_birla_sun_life_mutual_fund/2024/aditya_birla_sun_life_mutual_fund_March_2024.xlsx
-storage/aditya_birla_sun_life_mutual_fund/2018/aditya_birla_sun_life_mutual_fund_April_2018.xlsb
-storage/360_one_mutual_fund/2023/360_one_mutual_fund_November_2023.xls
-storage/abakkus_mutual_fund/2025/abakkus_mutual_fund_December_2025.xlsx
+storage/
+└── {amc_slug}/
+    └── {fund_slug}/
+        └── {year}/
+            └── {amc_slug}_{fund_slug}_{Month}_{Year}.{ext}
+```
+
+Canara Robeco (dual-mode — consolidated pre-Aug 2021, per-fund after):
+```
+storage/canara_robeco_mutual_fund/
+    ├── 2019/                           ← flat (consolidated all-equity file)
+    │   └── canara_robeco_mutual_fund_March_2019.xlsx
+    └── canara_robeco_mid_cap_fund/     ← per-fund (post Aug 2021)
+        └── 2022/
+            └── canara_robeco_mutual_fund_canara_robeco_mid_cap_fund_December_2022.xlsx
 ```
 
 **Rules:**
 - `amc_slug` = `slugify(amc_name)` → lowercase, underscores
-- `Month` = full English month name, title-case (e.g. `January`, `February`)
-- `Year` = 4-digit calendar year (e.g. `2024`)
+- `fund_slug` = `slugify(fund_name)` → same convention applied to fund name
+- `Month` = full English month name, title-case (`January`, `February`, …)
+- `Year` = 4-digit calendar year (`2024`)
 - `ext` = original file extension preserved (`.xls`, `.xlsx`, or `.xlsb`)
-- Files are **skipped** (not re-downloaded) if they already exist at the destination path
+- Files are **skipped** (not re-downloaded) if they already exist → safe to re-run
 
 ---
 
@@ -446,25 +557,32 @@ storage/abakkus_mutual_fund/2025/abakkus_mutual_fund_December_2025.xlsx
 | Project structure & folder layout | ✅ Done |
 | `requirements.txt` | ✅ Done |
 | `setup.sh` (manual environment script) | ✅ Done |
+| `.claude/launch.json` (dev run config) | ✅ Done |
 | `main.py` orchestrator | ✅ Done |
 | `utils/string_helpers.py` (slugify) | ✅ Done |
 | `core/downloader.py` | ✅ Done |
 | `core/base_driver.py` | ✅ Done |
-| All 50 driver stub files created | ✅ Done |
+| All 49 driver stub files created | ✅ Done |
 | All stub class names unified to `SiteDriver` | ✅ Done |
 | **360 ONE Mutual Fund** driver | ✅ Implemented & tested |
-| **Aditya Birla Sun Life** driver | ✅ Implemented & tested (confirmed working in full run) |
-| **Abakkus Mutual Fund** driver | ✅ Implemented (modal fix + scope fix applied) |
+| **Aditya Birla Sun Life** driver | ✅ Implemented & tested |
+| **Abakkus Mutual Fund** driver | ✅ Implemented & tested |
+| **Bajaj Finserv Mutual Fund** driver | ✅ Implemented & tested |
+| **Bandhan Mutual Fund** driver | ✅ Implemented & tested |
+| **Bank of India Mutual Fund** driver | ✅ Implemented & tested |
+| **Canara Robeco Mutual Fund** driver | ✅ Implemented & tested (dual-mode + full pagination) |
+| **Capitalmind Mutual Fund** driver | ✅ Implemented & tested |
 
 ### 🔲 Pending
 
 | Item | Priority |
 |------|----------|
-| Implement remaining 47 AMC drivers | High |
-| Remove `df.head(5)` limit once all drivers are stable | Medium |
+| Implement remaining 41 AMC drivers | High |
+| Fix Bandhan "Large and Mid Cap Fund" name mismatch | Medium |
+| Investigate ABSL July 2025 ZIP (no Excel found inside) | Medium |
+| Remove `df.iloc[...]` slice once all drivers are stable | Medium |
 | Add a CSV/log file to track download status per AMC | Low |
 | Add retry logic for failed downloads | Low |
-| Add progress summary at end of each run | Low |
 
 ---
 
@@ -481,6 +599,14 @@ Once we have the direct file URL, there's no need to keep the browser involved. 
 ### Why `page.expect_download()` for Aditya Birla specifically?
 
 The Aditya Birla website does **not** expose a static file URL. When you click the file button, the server generates a short-lived signed URL and triggers a browser download event. The only way to capture this is with Playwright's `expect_download()` context manager, which intercepts the browser's native download event.
+
+### Why direct URL construction for Canara Robeco pagination?
+
+Canara Robeco's pagination is implemented as real full-URL `href` links (`?filteryear=&filtermonth=&pagination=N`). Rather than clicking "Next" buttons (which is fragile — button state can be stale after navigation), we construct every page URL directly and navigate to it. This is deterministic and never misses a page.
+
+### Why `load` + `time.sleep()` instead of `networkidle` for some sites?
+
+BOI and Capitalmind have persistent background XHR/WebSocket connections that keep the network permanently "busy". Playwright's `networkidle` waits for 500 ms of no network activity — it never fires on these sites. Switching to `wait_for_load_state("load")` (fires once the HTML and critical resources are parsed) plus a short `time.sleep()` is a reliable workaround.
 
 ### Why all drivers are named `SiteDriver`?
 

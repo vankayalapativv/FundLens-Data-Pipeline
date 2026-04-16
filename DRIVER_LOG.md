@@ -14,7 +14,8 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 4 | Bajaj Finserv Mutual Fund | `bajaj_finserv_mutual_fund.py` | 2026-04-14 | Dropdown interface; iterates Financial Year tabs to collect all months |
 | 5 | Bandhan Mutual Fund | `bandhan_mutual_fund.py` | 2026-04-14 | SPA (React); dismisses CleverTap push-notification overlay (`#wzrk-cancel`); clicks `input[readonly]` to open fund dropdown; uses `page.expect_download()` per entry |
 | 6 | Bank of India Mutual Fund | `bank_of_india_mutual_fund.py` | 2026-04-15 | jQuery datepicker (readonly inputs); sets date range 01/01/2018 → today via JS; clicks Search button; downloads via `requests.Session()` (query-string stripped before extension check) |
-| 7 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | 2026-04-16 | Year + Month `<select>` dropdowns → click `#customSearchBtn` → scrape `.pdf-item a.pdf-title` links; dual-mode: 2018–Aug 2021 was one consolidated file ("Monthly Portfolio All Equity Schemes" / "CRMF MONTHLY PORTFOLIO ISIN REPORT") saved flat under `{year}/`; post-Aug 2021 has per-fund files filtered by EQUITY_INCLUDE/EXCLUDE and saved under `{fund_slug}/{year}/`; fund name validated to contain "Canara Robeco" to reject badly-formed titles; downloads via `requests.Session()` |
+| 7 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | 2026-04-16 | Direct URL navigation `?filteryear=&filtermonth=&pagination=`; dual-mode: 2018–Aug 2021 consolidated file saved flat under `{year}/`; post-Aug 2021 per-fund files under `{fund_slug}/{year}/`; strip-based fund name parser handles inconsistent title formats (MD- prefix, -Feb date suffix); `a.next` pagination detection |
+| 8 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | 2026-04-16 | Dismisses "NOT A US PERSON" declaration modal (`#onload button.blue-button`); clicks `#v-pills-home-tab5` (Monthly Portfolio tab — tab5, NOT tab4 which is Fortnightly); scrapes accordion items in `#v-pills-tabContent5` — fund name from `.accordion-header button`, month/year from `.about-text.mt-4 h6`, href from `a.download-dotted-button`; equity-only filter (only Flexi Cap passes — Liquid, Multi Asset, Arbitrage excluded); `load` + `time.sleep(3)` instead of `networkidle` (site never reaches idle); downloads via `requests.Session()` |
 
 ---
 
@@ -22,11 +23,9 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 | # | AMC Name | Driver File | Status |
 |---|----------|-------------|--------|
-| 7 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
-| 8 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
-| 9 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
-| 10 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | Stub |
-| 11 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | Stub |
+| 9  | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
+| 10 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
+| 11 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
 | 12 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
 | 13 | DSP Mutual Fund | `dsp_mutual_fund.py` | Stub |
 | 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | Stub |
@@ -79,6 +78,6 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 ## Progress Summary
 
-- **Completed:** 7 / 49 drivers (14%)
-- **Pending:** 42 / 49 drivers (86%)
+- **Completed:** 8 / 49 drivers (16%)
+- **Pending:** 41 / 49 drivers (84%)
 - **Last updated:** 2026-04-16

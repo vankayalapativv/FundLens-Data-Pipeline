@@ -46,13 +46,15 @@ FundLens-Data-Pipeline/
 │   └── downloader.py              # Shared HTTP download helper
 │
 ├── drivers/
-│   ├── 360_one_mutual_fund.py     # ✅ Complete
-│   ├── abakkus_mutual_fund.py     # ✅ Complete
+│   ├── 360_one_mutual_fund.py                # ✅ Complete
+│   ├── abakkus_mutual_fund.py                # ✅ Complete
 │   ├── aditya_birla_sun_life_mutual_fund.py  # ✅ Complete
 │   ├── bajaj_finserv_mutual_fund.py          # ✅ Complete
 │   ├── bandhan_mutual_fund.py                # ✅ Complete
 │   ├── bank_of_india_mutual_fund.py          # ✅ Complete
-│   └── ... (43 stub drivers)
+│   ├── canara_robeco_mutual_fund.py          # ✅ Complete
+│   ├── capitalmind_mutual_fund.py            # ✅ Complete
+│   └── ... (41 stub drivers)
 │
 ├── utils/
 │   └── string_helpers.py          # slugify() helper
@@ -166,8 +168,8 @@ storage/bandhan_mutual_fund/bandhan_small_cap_fund/2026/...
 | 7 | Bandhan Mutual Fund | `bandhan_mutual_fund.py` | ✅ Complete |
 | 8 | Bank of India Mutual Fund | `bank_of_india_mutual_fund.py` | ✅ Complete |
 | 9 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | 🔧 Stub |
-| 10 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | 🔧 Stub |
-| 11 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | 🔧 Stub |
+| 10 | Canara Robeco Mutual Fund | `canara_robeco_mutual_fund.py` | ✅ Complete |
+| 11 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | ✅ Complete |
 | 12 | Choice Mutual Fund | `choice_mutual_fund.py` | 🔧 Stub |
 | 13 | DSP Mutual Fund | `dsp_mutual_fund.py` | 🔧 Stub |
 | 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | 🔧 Stub |
@@ -207,7 +209,7 @@ storage/bandhan_mutual_fund/bandhan_small_cap_fund/2026/...
 | 48 | UTI Mutual Fund | `uti_mutual_fund.py` | 🔧 Stub |
 | 49 | WhiteOak Capital Mutual Fund | `whiteoak_capital_mutual_fund.py` | 🔧 Stub |
 
-**Progress: 6 / 49 complete (12%)**
+**Progress: 8 / 49 complete (16%)**
 
 ---
 
