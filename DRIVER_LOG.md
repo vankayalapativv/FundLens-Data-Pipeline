@@ -29,7 +29,6 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 12 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
 | 13 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
 | 14 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
-| 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | Stub |
 | 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | Stub |
 | 16 | Groww Mutual Fund | `groww_mutual_fund.py` | Stub |
 | 17 | HDFC Mutual Fund | `hdfc_mutual_fund.py` | Stub |
@@ -81,4 +80,5 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 - **Completed:** 10 / 49 drivers (20%)
 - **Pending:** 39 / 49 drivers (80%)
-- **Last updated:** 2026-04-16
+- **Parser layer:** 11 / 49 AMCs parsed → 536,086 equity holdings
+- **Last updated:** 2026-04-17

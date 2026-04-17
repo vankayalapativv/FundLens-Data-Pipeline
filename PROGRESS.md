@@ -1,6 +1,6 @@
 # FundLens Data Pipeline — Progress Documentation
 
-> **Last Updated:** April 16, 2026 (DSP added)  
+> **Last Updated:** April 17, 2026  
 > **Project Goal:** Automate scraping of Monthly Portfolio Disclosure Excel files from Indian Mutual Fund (AMC) websites using Python + Playwright.
 
 ---
@@ -13,17 +13,19 @@
 4. [Core Architecture](#4-core-architecture)
 5. [How the Pipeline Works (Step-by-Step)](#5-how-the-pipeline-works-step-by-step)
 6. [Drivers — What's Been Built](#6-drivers--whats-been-built)
-7. [Bugs Found & Fixed](#7-bugs-found--fixed)
-8. [File Naming & Storage Convention](#8-file-naming--storage-convention)
-9. [Current Status & Pending Work](#9-current-status--pending-work)
-10. [Key Design Decisions](#10-key-design-decisions)
+7. [Parser Layer — What's Been Built](#7-parser-layer--whats-been-built)
+8. [Bugs Found & Fixed](#8-bugs-found--fixed)
+9. [File Naming & Storage Convention](#9-file-naming--storage-convention)
+10. [Current Status & Pending Work](#10-current-status--pending-work)
+11. [Key Design Decisions](#11-key-design-decisions)
 
 ---
 
 ## 1. Project Overview
 
-**FundLens-Data-Pipeline** is a Python-based automation tool that:
+**FundLens-Data-Pipeline** is a two-phase Python automation tool:
 
+**Phase 1 — Scrape & Download** (`main.py`)
 - Reads a list of 49 Indian AMC (Asset Management Company) websites from an Excel registry (`amc_links_registry.xlsx`)
 - Opens each website in a real Chromium browser (via Playwright) to handle JavaScript-heavy pages
 - Navigates to the "Monthly Portfolio Disclosure" section on each site
@@ -37,6 +39,14 @@
   storage/{amc_slug}/{fund_slug}/{year}/{amc_slug}_{fund_slug}_{Month}_{Year}.xlsx
   ```
 
+**Phase 2 — Parse & Extract** (`parsers/ingest.py`)
+- Reads each downloaded Excel from `storage/`
+- Extracts only **equity holdings** (two-layer filter: fund name + "Equity & Equity related" section)
+- Writes per-AMC CSV files to `parsed_output/{amc_slug}.csv`
+- Combines all into `parsed_output/all_amc_combined.csv`
+- Columns: `amc, fund_name, month, year, instrument_name, isin, industry, quantity, market_value_lacs, pct_to_nav`
+- **Current output:** 536,086 equity holdings across 11 AMCs, years 2018–2026
+
 ---
 
 ## 2. Folder & File Structure
@@ -44,7 +54,7 @@
 ```
 FundLens-Data-Pipeline/
 │
-├── main.py                        # Pipeline entry point / orchestrator
+├── main.py                        # Phase 1 orchestrator — reads registry, runs each driver
 ├── amc_links_registry.xlsx        # Source of truth: AMC names + URLs
 ├── requirements.txt               # Python dependencies
 ├── setup.sh                       # Manual environment setup script
@@ -68,7 +78,31 @@ FundLens-Data-Pipeline/
 │   ├── bank_of_india_mutual_fund.py          # ✅ Fully implemented
 │   ├── canara_robeco_mutual_fund.py          # ✅ Fully implemented
 │   ├── capitalmind_mutual_fund.py            # ✅ Fully implemented
-│   └── ... (41 stub drivers)
+│   ├── dsp_mutual_fund.py                    # ✅ Fully implemented
+│   ├── edelweiss_mutual_fund.py              # ✅ Fully implemented
+│   └── ... (39 stub drivers)
+│
+├── parsers/                       # Phase 2: parse downloaded Excel → CSV
+│   ├── __init__.py
+│   ├── base_parser.py             # Shared utilities: load_sheets, find_header_row, extract_equity_holdings
+│   ├── ingest.py                  # CLI orchestrator: runs all parsers, writes parsed_output/
+│   └── amc/
+│       ├── __init__.py
+│       ├── 360_one_mutual_fund.py
+│       ├── abakkus_mutual_fund.py
+│       ├── aditya_birla_sun_life_mutual_fund.py
+│       ├── bajaj_finserv_mutual_fund.py
+│       ├── bandhan_mutual_fund.py
+│       ├── bank_of_india_mutual_fund.py
+│       ├── baroda_bnp_paribas_mutual_fund.py
+│       ├── canara_robeco_mutual_fund.py
+│       ├── capitalmind_mutual_fund.py
+│       ├── dsp_mutual_fund.py
+│       └── edelweiss_mutual_fund.py
+│
+├── parsed_output/                 # CSV output from parsers (auto-created)
+│   ├── {amc_slug}.csv             # Per-AMC CSV
+│   └── all_amc_combined.csv       # All AMCs combined (80 MB, 536,086 rows)
 │
 └── storage/                       # Downloaded files land here (auto-created)
     ├── 360_one_mutual_fund/
@@ -89,8 +123,8 @@ FundLens-Data-Pipeline/
                 └── capitalmind_mutual_fund_capitalmind_flexi_cap_fund_March_2024.xlsx
 ```
 
-**Completed drivers:** 9 / 49  
-**Stub drivers remaining:** 40 / 49
+**Completed drivers:** 10 / 49  
+**Stub drivers remaining:** 39 / 49
 
 ---
 
@@ -103,14 +137,18 @@ pandas
 openpyxl
 playwright
 requests
+xlrd
+pyxlsb
 ```
 
 | Package | Why it's needed |
 |---|---|
 | `pandas` | Read the `amc_links_registry.xlsx` AMC list |
-| `openpyxl` | Backend engine pandas uses to read `.xlsx` files |
+| `openpyxl` | Read `.xlsx` files (both pandas engine and direct in parser) |
 | `playwright` | Headless/headed Chromium browser automation |
 | `requests` | Direct HTTP file downloads (faster than using the browser) |
+| `xlrd` | Read legacy `.xls` (BIFF8) files in the parser layer |
+| `pyxlsb` | Read `.xlsb` (binary Excel) files — used by ABSL 2018–2021 |
 
 ### Setup Script (`setup.sh`)
 
@@ -418,7 +456,23 @@ storage/dsp_mutual_fund/{year}/
 
 ---
 
-### 🔲 All Other Drivers (40 stubs)
+### ✅ `drivers/edelweiss_mutual_fund.py`
+
+**Website:** https://www.edelweissmf.com  
+**Technique:** Angular SPA with `mat-select` year dropdown → CDK overlay scraping  
+**Download method:** `requests.get()` direct download (URLs have spaces → percent-encoded)
+
+**How it works:**
+1. Click "Portfolio of scheme(s)" left tab → "Monthly Portfolio and Risk-o-Meter" inner tab
+2. Open `mat-select[placeholder="Select Year"]` to read available years from CDK overlay `mat-option` list
+3. For each target year: select year option, scrape `#content_1 ul.innerDownloadTabs li a[href]` + `p.tabFontCss` text for month
+4. URLs contain spaces → `.replace(' ', '%20')` before `requests.get()`
+5. Storage: `edelweiss_mutual_fund/{year}/edelweiss_mutual_fund_{Month}_{Year}.xlsx`
+6. Index sheet (72 sheets): fund-code → fund-name mapping; falls back to title row `"PORTFOLIO STATEMENT OF {FUND NAME} AS ON {DATE}"`
+
+---
+
+### 🔲 All Other Drivers (39 stubs)
 
 All remaining AMC drivers are **stub files** — they contain a valid `SiteDriver` class that inherits from `BaseAMCDriver` but have no custom logic yet.
 
@@ -434,7 +488,6 @@ class SiteDriver(BaseAMCDriver):
 ```
 angel_one_mutual_fund.py         axis_mutual_fund.py
 baroda_bnp_paribas_mutual_fund.py  choice_mutual_fund.py
-edelweiss_mutual_fund.py
 franklin_templeton_mutual_fund.py  groww_mutual_fund.py
 hdfc_mutual_fund.py              helios_mutual_fund.py
 hsbc_mutual_fund.py              icici_prudential_mutual_fund.py
@@ -457,7 +510,84 @@ whiteoak_capital_mutual_fund.py
 
 ---
 
-## 7. Bugs Found & Fixed
+## 7. Parser Layer — What's Been Built
+
+The parser layer (`parsers/`) is **Phase 2** of the pipeline. It reads the downloaded Excel files from `storage/` and extracts structured equity holdings into CSV.
+
+### Architecture
+
+```
+parsers/ingest.py          ← CLI orchestrator
+parsers/base_parser.py     ← all shared logic
+parsers/amc/{slug}.py      ← AMC-specific thin wrappers (or custom parsers)
+```
+
+Run with:
+```bash
+python parsers/ingest.py                           # parse all AMCs
+python parsers/ingest.py --amc bank_of_india_mutual_fund   # single AMC
+python parsers/ingest.py --storage /path --output /path    # custom paths
+```
+
+### `parsers/base_parser.py` — Shared Utilities
+
+| Function | Purpose |
+|---|---|
+| `load_sheets(path)` | Universal loader: dispatches to openpyxl / xlrd / pyxlsb based on extension; includes xlrd→BytesIO→openpyxl fallback for mislabelled `.xls` files that are actually OOXML |
+| `build_index_map(sheets)` | Reads "Index" sheet (if present) to build fund-code → fund-name mapping |
+| `is_equity_fund(fund_name)` | Layer-1 filter: keyword include/exclude lists to reject pure debt, liquid, gold, bond funds |
+| `find_header_row(rows)` | Scans for column headers matching regex patterns for Name, ISIN, Industry, Quantity, Market Value, % NAV |
+| `extract_equity_holdings(rows, col_map, header_idx)` | Layer-2 filter: collects only rows inside the "Equity & Equity related" section; stops at section-end keywords (Debt, TREPS, Repo, Cash, Total…); normalises pct_to_nav (fraction→percent if \|pct\| < 1) |
+| `parse_storage_filename(fname)` | Extracts `(month, year)` from `{slug}_{Month}_{Year}.ext` filenames |
+| `parse_flat_amc(slug, label)` | Generic walker for `storage/{slug}/{year}/` flat layout |
+| `parse_per_fund_amc(slug, label)` | Generic walker for `storage/{slug}/{fund_slug}/{year}/` per-fund layout |
+
+### Excel Format Handling
+
+| Format | Library | Notes |
+|---|---|---|
+| `.xlsx` | openpyxl | Standard modern format |
+| `.xls` (true BIFF8) | xlrd | Legacy Excel 97–2003 |
+| `.xls` (mislabelled OOXML) | xlrd → BytesIO → openpyxl | Magic bytes `PK\x03\x04`; xlrd rejects, openpyxl reads via BytesIO |
+| `.xlsb` | pyxlsb | Binary workbook — used by ABSL 2018–2021 |
+
+### Parser Files
+
+| File | Type | Notes |
+|---|---|---|
+| `parsers/amc/360_one_mutual_fund.py` | Thin wrapper | Calls `parse_flat_amc` |
+| `parsers/amc/abakkus_mutual_fund.py` | Thin wrapper | Calls `parse_flat_amc` |
+| `parsers/amc/aditya_birla_sun_life_mutual_fund.py` | Thin wrapper | Calls `parse_flat_amc` |
+| `parsers/amc/bajaj_finserv_mutual_fund.py` | Thin wrapper | Calls `parse_flat_amc` |
+| `parsers/amc/bandhan_mutual_fund.py` | Custom | Per-fund structure; extracts fund name from row 1 col 1 |
+| `parsers/amc/bank_of_india_mutual_fund.py` | Custom | Index sheet (2022+) + no-Index fallback (2018–2021) |
+| `parsers/amc/baroda_bnp_paribas_mutual_fund.py` | Custom | Non-standard filenames; date extracted from cell content |
+| `parsers/amc/canara_robeco_mutual_fund.py` | Custom | Dual-mode: year folders (pre-2021) + fund-slug folders (post-2021) |
+| `parsers/amc/capitalmind_mutual_fund.py` | Thin wrapper | Calls `parse_per_fund_amc` |
+| `parsers/amc/dsp_mutual_fund.py` | Thin wrapper | Calls `parse_flat_amc` |
+| `parsers/amc/edelweiss_mutual_fund.py` | Custom | 72-sheet workbook; Index sheet mapping; title-row fallback |
+
+### Output — Current Results
+
+```
+parsed_output/360_one_mutual_fund.csv               →   10,539 rows
+parsed_output/abakkus_mutual_fund.csv               →      184 rows
+parsed_output/aditya_birla_sun_life_mutual_fund.csv → 209,310 rows
+parsed_output/bajaj_finserv_mutual_fund.csv         →   13,797 rows
+parsed_output/bandhan_mutual_fund.csv               →   18,709 rows
+parsed_output/bank_of_india_mutual_fund.csv         →   53,231 rows
+parsed_output/baroda_bnp_paribas_mutual_fund.csv    →      157 rows
+parsed_output/canara_robeco_mutual_fund.csv         →   31,921 rows
+parsed_output/capitalmind_mutual_fund.csv           →      324 rows
+parsed_output/dsp_mutual_fund.csv                   →   74,481 rows
+parsed_output/edelweiss_mutual_fund.csv             → 123,433 rows
+─────────────────────────────────────────────────────────────────────
+parsed_output/all_amc_combined.csv                  → 536,086 rows  (80 MB)
+```
+
+---
+
+## 8. Bugs Found & Fixed
 
 ### Bug 1 — `No module named 'requests'`
 **Cause:** `requests` was not in `requirements.txt`.  
@@ -543,7 +673,7 @@ t = re.sub(r'\s*[-–—]?\s*[A-Za-z]+[\s-]\d{2,4}$', '', t).strip()
 
 ---
 
-## 8. File Naming & Storage Convention
+## 9. File Naming & Storage Convention
 
 All downloaded files follow this structure:
 
@@ -583,14 +713,14 @@ storage/canara_robeco_mutual_fund/
 
 ---
 
-## 9. Current Status & Pending Work
+## 10. Current Status & Pending Work
 
 ### ✅ Completed
 
 | Item | Status |
 |------|--------|
 | Project structure & folder layout | ✅ Done |
-| `requirements.txt` | ✅ Done |
+| `requirements.txt` (incl. xlrd, pyxlsb) | ✅ Done |
 | `setup.sh` (manual environment script) | ✅ Done |
 | `.claude/launch.json` (dev run config) | ✅ Done |
 | `main.py` orchestrator | ✅ Done |
@@ -608,12 +738,16 @@ storage/canara_robeco_mutual_fund/
 | **Canara Robeco Mutual Fund** driver | ✅ Implemented & tested (dual-mode + full pagination) |
 | **Capitalmind Mutual Fund** driver | ✅ Implemented & tested |
 | **DSP Mutual Fund** driver | ✅ Implemented & tested |
+| **Edelweiss Mutual Fund** driver | ✅ Implemented & tested |
+| **Parser layer** (`parsers/`) — all 11 AMCs | ✅ Implemented & tested |
+| **536,086 equity holdings** extracted to CSV | ✅ Done |
 
 ### 🔲 Pending
 
 | Item | Priority |
 |------|----------|
-| Implement remaining 41 AMC drivers | High |
+| Implement remaining 39 AMC scraper drivers | High |
+| Add parsers for new drivers as they are completed | High |
 | Fix Bandhan "Large and Mid Cap Fund" name mismatch | Medium |
 | Investigate ABSL July 2025 ZIP (no Excel found inside) | Medium |
 | Remove `df.iloc[...]` slice once all drivers are stable | Medium |
@@ -622,7 +756,7 @@ storage/canara_robeco_mutual_fund/
 
 ---
 
-## 10. Key Design Decisions
+## 11. Key Design Decisions
 
 ### Why Playwright instead of just `requests`?
 
@@ -655,3 +789,17 @@ No need to know the class name in advance. This keeps the orchestrator completel
 ### Why `slugify()` was moved to `utils/string_helpers.py`?
 
 Originally `slugify()` was defined inside `main.py`. Since both `main.py` and individual drivers need to produce consistent slugs, moving it to a shared utility module prevents duplication and ensures the slug logic is always identical everywhere.
+
+### Why two equity filter layers in the parser?
+
+A single keyword filter on the fund name isn't enough — many funds have "hybrid" or "balanced" in their name and still contain an equity section. Conversely, some pure-equity fund names don't contain obvious keywords. The two-layer approach handles both cases:
+1. **Layer 1 (fund-level):** `is_equity_fund()` filters out obvious non-equity funds by name keywords (liquid, gilt, bond, gold ETF, etc.). This avoids loading sheets that will never produce equity rows.
+2. **Layer 2 (row-level):** `extract_equity_holdings()` only collects rows from inside the "Equity & Equity related" section header, stopping at any debt/cash/total section header. This is the reliable ground-truth filter — it works even for hybrid funds that hold both equity and debt.
+
+### Why use BytesIO for mislabelled `.xls` files?
+
+Some AMCs (Abakkus, others) produce `.xls` files that are actually OOXML XML (xlsx format) — the magic bytes are `PK\x03\x04`. xlrd detects this and raises `XLRDError: Excel xlsx file; not supported`. Simply passing the path to openpyxl would fail because openpyxl checks the file extension. Reading the raw bytes into `io.BytesIO` bypasses the extension check and lets openpyxl parse the content correctly.
+
+### Why `parse_flat_amc()` and `parse_per_fund_amc()` in base_parser?
+
+Rather than writing identical boilerplate walk-and-parse loops in every thin-wrapper parser, two generic walkers in `base_parser` cover the two storage layouts. 37 of the 49 AMCs will likely be flat-layout → thin wrapper calling `parse_flat_amc`. Only AMCs with per-fund storage (Bandhan, Capitalmind, Canara Robeco post-2021) need custom code.

@@ -12,13 +12,19 @@ SEBI mandates that every AMC publish a monthly portfolio disclosure. Each AMC ho
 amc_links_registry.xlsx   ← registry of all 49 AMC names + URLs
         │
         ▼
-   main.py (orchestrator)
+   main.py (orchestrator)          ← Phase 1: Download
         │
         ├── loads SiteDriver from drivers/{amc_slug}.py
-        │
         ├── driver.get_files()          → returns list of file URLs / metadata
-        │
         └── driver.download_selected_files()  → saves files to storage/
+
+        │
+        ▼
+   parsers/ingest.py (orchestrator) ← Phase 2: Parse
+        │
+        ├── loads parser from parsers/amc/{amc_slug}.py
+        ├── parser.parse()             → reads Excel, extracts equity holdings
+        └── saves to parsed_output/{amc_slug}.csv
 ```
 
 Downloaded files are organised as:
@@ -28,6 +34,15 @@ storage/
     └── {year}/
         └── {amc_slug}_{Month}_{Year}.{ext}
 ```
+
+Parsed output (CSV) is organised as:
+```
+parsed_output/
+├── {amc_slug}.csv            ← per-AMC CSV
+└── all_amc_combined.csv      ← all AMCs combined
+```
+
+CSV columns: `amc, fund_name, month, year, instrument_name, isin, industry, quantity, market_value_lacs, pct_to_nav`
 
 ---
 
