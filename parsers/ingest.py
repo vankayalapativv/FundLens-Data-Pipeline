@@ -46,6 +46,9 @@ SUPPORTED_AMCS = [
     ("capitalmind_mutual_fund",               "Capitalmind Mutual Fund"),
     ("dsp_mutual_fund",                       "DSP Mutual Fund"),
     ("edelweiss_mutual_fund",                 "Edelweiss Mutual Fund"),
+    ("franklin_templeton_mutual_fund",        "Franklin Templeton Mutual Fund"),
+    ("groww_mutual_fund",                     "Groww Mutual Fund"),
+    ("iti_mutual_fund",                       "ITI Mutual Fund"),
 ]
 
 

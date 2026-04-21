@@ -20,6 +20,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 10 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | 2026-04-16 | Angular SPA with Angular Material `mat-select` year dropdown; click "Portfolio of scheme(s)" left tab → "Monthly Portfolio and Risk-o-Meter" inner tab; open `mat-select[placeholder="Select Year"]` to read available years from CDK overlay `mat-option`; iterate years, select each, scrape `#content_1 ul.innerDownloadTabs li a[href]` + `p.tabFontCss` text; URLs contain spaces → percent-encode with `.replace(' ', '%20')` before `requests.get()`; direct `.xlsx` download (no ZIP); storage flat `{year}/edelweiss_mutual_fund_{Month}_{Year}.xlsx` |
 | 11 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | 2026-04-21 | Angular SPA at `/reports`; wait for `#scroll-bar-report` to confirm sub-page rendered; click `#v-pills-tab button.nav-link` with text "Monthly Portfolio Disclosure"; wait for `#report-tabs a[href]` (NOT `.tab-pane.active` — content is NOT in a Bootstrap tab-pane); scrape all `<a href>` from `#report-tabs`; hrefs are relative without leading slash (`download/en-in/...`) → prepend `BASE_URL/`; percent-encode spaces (many old filenames have literal spaces); parse month+year from link text (first year + first month found); deduplicate by (month, year) key — site has duplicate rows for Jan 2018, Dec 2019, Feb 2014 etc.; 99 files 2018–2026; direct `.xlsx`/`.xls` download via `requests.Session()` |
 | 12 | Groww Mutual Fund | `groww_mutual_fund.py` | 2026-04-21 | React SPA; `load` + `time.sleep(4)` (networkidle never fires); wait for `.dropdown__trigger`; open dropdown once to read all FY option texts (`2026-2027`, `2025-2026`, etc.); normalise spacing with `re.sub(r'\s+','',raw)` (options have inconsistent spaces like `"2024- 2025"`); for each in-scope FY: open dropdown → JS-click matching `.se55DropdownPara` by normalised text → `time.sleep(2)` for React re-render → scrape `a.fileCard_anchorLink__qyGkD` cards; filter: keep only filenames starting with `"monthly portfolio"` (reject all fortnightly variants: "Fortnightly", "Fotnightly", "Forthnightly"); deduplicate by (month, year); **36 files, March 2023 – March 2026** (Groww MF launched 2023; no earlier data exists) |
+| 13 | ITI Mutual Fund | `iti_mutual_fund.py` | 2026-04-21 | Angular SPA; page has three accordion panels (Half yearly / Monthly / Fortnightly) all pre-expanded; Year+Month dropdowns both default to "All" so all ~84 rows are in DOM immediately — no dropdown interaction needed; identify Monthly panel by matching `.question-section a` text == `"monthly"`; scrape `.file-list-section` rows → parse month+year from `.file-list-section--name` (handles inconsistent dash spacing: `"- March"`, `"-December"`, `"-August"`); store `row_index` for each entry; download via `page.expect_download()` + `link.click()` per row; extension from `download.suggested_filename`; **~84 files, April 2019 – March 2026** |
 
 ---
 
@@ -27,18 +28,15 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 | # | AMC Name | Driver File | Status |
 |---|----------|-------------|--------|
-| 12 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
-| 13 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
-| 14 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
-| 14 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
-| 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | Stub |
-| 16 | Groww Mutual Fund | `groww_mutual_fund.py` | Stub |
-| 17 | HDFC Mutual Fund | `hdfc_mutual_fund.py` | Stub |
-| 18 | Helios Mutual Fund | `helios_mutual_fund.py` | Stub |
-| 19 | HSBC Mutual Fund | `hsbc_mutual_fund.py` | Stub |
-| 20 | ICICI Prudential Mutual Fund | `icici_prudential_mutual_fund.py` | Stub |
-| 21 | Invesco Mutual Fund | `invesco_mutual_fund.py` | Stub |
-| 22 | ITI Mutual Fund | `iti_mutual_fund.py` | Stub |
+| 14 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
+| 15 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
+| 16 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
+| 17 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
+| 18 | HDFC Mutual Fund | `hdfc_mutual_fund.py` | Stub |
+| 19 | Helios Mutual Fund | `helios_mutual_fund.py` | Stub |
+| 20 | HSBC Mutual Fund | `hsbc_mutual_fund.py` | Stub |
+| 21 | ICICI Prudential Mutual Fund | `icici_prudential_mutual_fund.py` | Stub |
+| 22 | Invesco Mutual Fund | `invesco_mutual_fund.py` | Stub |
 | 23 | Jio BlackRock Mutual Fund | `jio_blackrock_mutual_fund.py` | Stub |
 | 24 | JM Financial Mutual Fund | `jm_financial_mutual_fund.py` | Stub |
 | 25 | Kotak Mahindra Mutual Fund | `kotak_mahindra_mutual_fund.py` | Stub |
@@ -80,7 +78,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 ## Progress Summary
 
-- **Completed:** 12 / 49 drivers (24%)
-- **Pending:** 37 / 49 drivers (76%)
+- **Completed:** 13 / 49 drivers (26%)
+- **Pending:** 36 / 49 drivers (74%)
 - **Parser layer:** 11 / 49 AMCs parsed → 536,086 equity holdings
 - **Last updated:** 2026-04-21

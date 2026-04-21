@@ -82,7 +82,8 @@ FundLens-Data-Pipeline/
 │   ├── edelweiss_mutual_fund.py              # ✅ Fully implemented
 │   ├── franklin_templeton_mutual_fund.py     # ✅ Fully implemented
 │   ├── groww_mutual_fund.py                  # ✅ Fully implemented
-│   └── ... (37 stub drivers)
+│   ├── iti_mutual_fund.py                    # ✅ Fully implemented
+│   └── ... (36 stub drivers)
 │
 ├── parsers/                       # Phase 2: parse downloaded Excel → CSV
 │   ├── __init__.py
@@ -100,7 +101,10 @@ FundLens-Data-Pipeline/
 │       ├── canara_robeco_mutual_fund.py
 │       ├── capitalmind_mutual_fund.py
 │       ├── dsp_mutual_fund.py
-│       └── edelweiss_mutual_fund.py
+│       ├── edelweiss_mutual_fund.py
+│       ├── franklin_templeton_mutual_fund.py
+│       ├── groww_mutual_fund.py
+│       └── iti_mutual_fund.py
 │
 ├── parsed_output/                 # CSV output from parsers (auto-created)
 │   ├── {amc_slug}.csv             # Per-AMC CSV
@@ -125,8 +129,8 @@ FundLens-Data-Pipeline/
                 └── capitalmind_mutual_fund_capitalmind_flexi_cap_fund_March_2024.xlsx
 ```
 
-**Completed drivers:** 12 / 49  
-**Stub drivers remaining:** 37 / 49
+**Completed drivers:** 13 / 49  
+**Stub drivers remaining:** 36 / 49
 
 ---
 
@@ -522,7 +526,32 @@ storage/groww_mutual_fund/{year}/
 
 ---
 
-### 🔲 All Other Drivers (37 stubs)
+### ✅ `drivers/iti_mutual_fund.py`
+
+**Website:** https://itimf.com  
+**Technique:** Angular SPA; three accordion panels pre-expanded; browser-triggered download  
+**Download method:** `page.expect_download()` (Angular click handler, no static URL)
+
+**How it works:**
+1. `wait_for_load_state("load")` + `time.sleep(4)` (Angular SPA — `networkidle` never fires)
+2. Wait for `.expansion-panel-data` panels to appear
+3. Find the Monthly panel by matching `.question-section a` text == `"monthly"` — safely excludes "Half yearly" and "Fortnightly" panels
+4. The Year and Month `mat-select` dropdowns both default to "All" — all ~84 rows are pre-rendered in the DOM immediately; **no dropdown interaction needed**
+5. Scrape all `.file-list-section` rows from the Monthly panel's `.answer-section`; extract label text from `.file-list-section--name`
+6. Parse month + year with regex — handles inconsistent dash spacing: `"Monthly Portfolio - March 2026"`, `"Monthly Portfolio -December 2024"`, `"Monthly Portfolio-August 2024"`, abbreviated months (`"Feb"`, `"Apr"`)
+7. Record `row_index` (DOM position) for each entry so Phase 2 can re-locate the exact download link without re-parsing
+8. For each file: scroll `a.file-download-link` into view, wrap click in `page.expect_download(timeout=60000)`, save via `download.save_as()`; extension taken from `download.suggested_filename`
+9. **Result:** ~84 files, **April 2019 – March 2026**
+
+**Storage:**
+```
+storage/iti_mutual_fund/{year}/
+    iti_mutual_fund_{Month}_{Year}.{ext}
+```
+
+---
+
+### 🔲 All Other Drivers (36 stubs)
 
 All remaining AMC drivers are **stub files** — they contain a valid `SiteDriver` class that inherits from `BaseAMCDriver` but have no custom logic yet.
 
@@ -534,27 +563,26 @@ class SiteDriver(BaseAMCDriver):
     pass  # Falls back to BaseAMCDriver's generic logic
 ```
 
-**Remaining stubs:**
+**Remaining stubs (36):**
 ```
-angel_one_mutual_fund.py         axis_mutual_fund.py
+angel_one_mutual_fund.py           axis_mutual_fund.py
 baroda_bnp_paribas_mutual_fund.py  choice_mutual_fund.py
-hdfc_mutual_fund.py              helios_mutual_fund.py
-hsbc_mutual_fund.py              icici_prudential_mutual_fund.py
-invesco_mutual_fund.py           iti_mutual_fund.py
-jio_blackrock_mutual_fund.py     jm_financial_mutual_fund.py
-kotak_mahindra_mutual_fund.py    lic_mutual_fund.py
-mahindra_manulife_mutual_fund.py   mirae_asset_mutual_fund.py
-motilal_oswal_mutual_fund.py     navi_mutual_fund.py
-nippon_india_mutual_fund.py      nj_mutual_fund.py
-old_bridge_mutual_fund.py        pgim_india_mutual_fund.py
-ppfas_mutual_fund.py             quant_mutual_fund.py
-quantum_mutual_fund.py           samco_mutual_fund.py
-sbi_mutual_fund.py               shriram_mutual_fund.py
-sundaram_mutual_fund.py          tata_mutual_fund.py
-taurus_mutual_fund.py            the_wealth_company_mutual_fund.py
-trust_mutual_fund.py             unifi_mutual_fund.py
-union_mutual_fund.py             uti_mutual_fund.py
-whiteoak_capital_mutual_fund.py
+hdfc_mutual_fund.py                helios_mutual_fund.py
+hsbc_mutual_fund.py                icici_prudential_mutual_fund.py
+invesco_mutual_fund.py             jio_blackrock_mutual_fund.py
+jm_financial_mutual_fund.py        kotak_mahindra_mutual_fund.py
+lic_mutual_fund.py                 mahindra_manulife_mutual_fund.py
+mirae_asset_mutual_fund.py         motilal_oswal_mutual_fund.py
+navi_mutual_fund.py                nippon_india_mutual_fund.py
+nj_mutual_fund.py                  old_bridge_mutual_fund.py
+pgim_india_mutual_fund.py          ppfas_mutual_fund.py
+quant_mutual_fund.py               quantum_mutual_fund.py
+samco_mutual_fund.py               sbi_mutual_fund.py
+shriram_mutual_fund.py             sundaram_mutual_fund.py
+tata_mutual_fund.py                taurus_mutual_fund.py
+the_wealth_company_mutual_fund.py  trust_mutual_fund.py
+unifi_mutual_fund.py               union_mutual_fund.py
+uti_mutual_fund.py                 whiteoak_capital_mutual_fund.py
 ```
 
 ---
@@ -790,14 +818,16 @@ storage/canara_robeco_mutual_fund/
 | **Edelweiss Mutual Fund** driver | ✅ Implemented & tested |
 | **Franklin Templeton Mutual Fund** driver | ✅ Implemented & tested (99 files, 2018–2026) |
 | **Groww Mutual Fund** driver | ✅ Implemented & tested (36 files, Mar 2023–Mar 2026) |
+| **ITI Mutual Fund** driver | ✅ Implemented & tested (~84 files, Apr 2019–Mar 2026) |
 | **Parser layer** (`parsers/`) — all 11 AMCs | ✅ Implemented & tested |
+| **Parser stubs** for FT, Groww, ITI | ✅ Created (`parsers/amc/`) |
 | **536,086 equity holdings** extracted to CSV | ✅ Done |
 
 ### 🔲 Pending
 
 | Item | Priority |
 |------|----------|
-| Implement remaining 37 AMC scraper drivers | High |
+| Implement remaining 36 AMC scraper drivers | High |
 | Add parsers for new drivers as they are completed | High |
 | Fix Bandhan "Large and Mid Cap Fund" name mismatch | Medium |
 | Investigate ABSL July 2025 ZIP (no Excel found inside) | Medium |

@@ -71,7 +71,10 @@ FundLens-Data-Pipeline/
 │   ├── capitalmind_mutual_fund.py            # ✅ Complete
 │   ├── dsp_mutual_fund.py                    # ✅ Complete
 │   ├── edelweiss_mutual_fund.py              # ✅ Complete
-│   └── ... (39 stub drivers)
+│   ├── franklin_templeton_mutual_fund.py     # ✅ Complete
+│   ├── groww_mutual_fund.py                  # ✅ Complete
+│   ├── iti_mutual_fund.py                    # ✅ Complete
+│   └── ... (36 stub drivers)
 │
 ├── utils/
 │   └── string_helpers.py          # slugify() helper
@@ -190,14 +193,14 @@ storage/bandhan_mutual_fund/bandhan_small_cap_fund/2026/...
 | 12 | Choice Mutual Fund | `choice_mutual_fund.py` | 🔧 Stub |
 | 13 | DSP Mutual Fund | `dsp_mutual_fund.py` | ✅ Complete |
 | 14 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | ✅ Complete |
-| 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | 🔧 Stub |
-| 16 | Groww Mutual Fund | `groww_mutual_fund.py` | 🔧 Stub |
+| 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | ✅ Complete |
+| 16 | Groww Mutual Fund | `groww_mutual_fund.py` | ✅ Complete |
 | 17 | HDFC Mutual Fund | `hdfc_mutual_fund.py` | 🔧 Stub |
 | 18 | Helios Mutual Fund | `helios_mutual_fund.py` | 🔧 Stub |
 | 19 | HSBC Mutual Fund | `hsbc_mutual_fund.py` | 🔧 Stub |
 | 20 | ICICI Prudential Mutual Fund | `icici_prudential_mutual_fund.py` | 🔧 Stub |
 | 21 | Invesco Mutual Fund | `invesco_mutual_fund.py` | 🔧 Stub |
-| 22 | ITI Mutual Fund | `iti_mutual_fund.py` | 🔧 Stub |
+| 22 | ITI Mutual Fund | `iti_mutual_fund.py` | ✅ Complete |
 | 23 | Jio BlackRock Mutual Fund | `jio_blackrock_mutual_fund.py` | 🔧 Stub |
 | 24 | JM Financial Mutual Fund | `jm_financial_mutual_fund.py` | 🔧 Stub |
 | 25 | Kotak Mahindra Mutual Fund | `kotak_mahindra_mutual_fund.py` | 🔧 Stub |
@@ -226,7 +229,7 @@ storage/bandhan_mutual_fund/bandhan_small_cap_fund/2026/...
 | 48 | UTI Mutual Fund | `uti_mutual_fund.py` | 🔧 Stub |
 | 49 | WhiteOak Capital Mutual Fund | `whiteoak_capital_mutual_fund.py` | 🔧 Stub |
 
-**Progress: 10 / 49 complete (20%)**
+**Progress: 13 / 49 complete (26%)**
 
 ---
 
