@@ -19,6 +19,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 9 | DSP Mutual Fund | `dsp_mutual_fund.py` | 2026-04-16 | Scrapes `.faux-row.w-row a[href$='.zip']` links from static Webflow page; parses month+year from link text (handles full + abbreviated month names); skips `(temp)` placeholder entries; downloads ZIP via `requests.Session()`; extracts equity Excel (Pass 1: filename contains 'equity'; Pass 2: excludes 'debt'); deletes ZIP after extraction; target range Jan 2022 – present; storage flat `{year}/dsp_mutual_fund_{Month}_{Year}.{ext}`; `load` + `time.sleep(4)` (networkidle never fires) |
 | 10 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | 2026-04-16 | Angular SPA with Angular Material `mat-select` year dropdown; click "Portfolio of scheme(s)" left tab → "Monthly Portfolio and Risk-o-Meter" inner tab; open `mat-select[placeholder="Select Year"]` to read available years from CDK overlay `mat-option`; iterate years, select each, scrape `#content_1 ul.innerDownloadTabs li a[href]` + `p.tabFontCss` text; URLs contain spaces → percent-encode with `.replace(' ', '%20')` before `requests.get()`; direct `.xlsx` download (no ZIP); storage flat `{year}/edelweiss_mutual_fund_{Month}_{Year}.xlsx` |
 | 11 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | 2026-04-21 | Angular SPA at `/reports`; wait for `#scroll-bar-report` to confirm sub-page rendered; click `#v-pills-tab button.nav-link` with text "Monthly Portfolio Disclosure"; wait for `#report-tabs a[href]` (NOT `.tab-pane.active` — content is NOT in a Bootstrap tab-pane); scrape all `<a href>` from `#report-tabs`; hrefs are relative without leading slash (`download/en-in/...`) → prepend `BASE_URL/`; percent-encode spaces (many old filenames have literal spaces); parse month+year from link text (first year + first month found); deduplicate by (month, year) key — site has duplicate rows for Jan 2018, Dec 2019, Feb 2014 etc.; 99 files 2018–2026; direct `.xlsx`/`.xls` download via `requests.Session()` |
+| 12 | Groww Mutual Fund | `groww_mutual_fund.py` | 2026-04-21 | React SPA; `load` + `time.sleep(4)` (networkidle never fires); wait for `.dropdown__trigger`; open dropdown once to read all FY option texts (`2026-2027`, `2025-2026`, etc.); normalise spacing with `re.sub(r'\s+','',raw)` (options have inconsistent spaces like `"2024- 2025"`); for each in-scope FY: open dropdown → JS-click matching `.se55DropdownPara` by normalised text → `time.sleep(2)` for React re-render → scrape `a.fileCard_anchorLink__qyGkD` cards; filter: keep only filenames starting with `"monthly portfolio"` (reject all fortnightly variants: "Fortnightly", "Fotnightly", "Forthnightly"); deduplicate by (month, year); **36 files, March 2023 – March 2026** (Groww MF launched 2023; no earlier data exists) |
 
 ---
 
@@ -79,7 +80,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 ## Progress Summary
 
-- **Completed:** 11 / 49 drivers (22%)
-- **Pending:** 38 / 49 drivers (78%)
+- **Completed:** 12 / 49 drivers (24%)
+- **Pending:** 37 / 49 drivers (76%)
 - **Parser layer:** 11 / 49 AMCs parsed → 536,086 equity holdings
 - **Last updated:** 2026-04-21

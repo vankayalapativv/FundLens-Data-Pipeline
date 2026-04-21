@@ -80,7 +80,9 @@ FundLens-Data-Pipeline/
 │   ├── capitalmind_mutual_fund.py            # ✅ Fully implemented
 │   ├── dsp_mutual_fund.py                    # ✅ Fully implemented
 │   ├── edelweiss_mutual_fund.py              # ✅ Fully implemented
-│   └── ... (39 stub drivers)
+│   ├── franklin_templeton_mutual_fund.py     # ✅ Fully implemented
+│   ├── groww_mutual_fund.py                  # ✅ Fully implemented
+│   └── ... (37 stub drivers)
 │
 ├── parsers/                       # Phase 2: parse downloaded Excel → CSV
 │   ├── __init__.py
@@ -123,8 +125,8 @@ FundLens-Data-Pipeline/
                 └── capitalmind_mutual_fund_capitalmind_flexi_cap_fund_March_2024.xlsx
 ```
 
-**Completed drivers:** 11 / 49  
-**Stub drivers remaining:** 38 / 49
+**Completed drivers:** 12 / 49  
+**Stub drivers remaining:** 37 / 49
 
 ---
 
@@ -492,7 +494,35 @@ storage/dsp_mutual_fund/{year}/
 
 ---
 
-### 🔲 All Other Drivers (38 stubs)
+### ✅ `drivers/groww_mutual_fund.py`
+
+**Website:** https://growwmf.in/statutory-disclosure/portfolio  
+**Technique:** React SPA; FY dropdown iteration → file card scraping per FY  
+**Download method:** `requests.get()` direct download
+
+**How it works:**
+1. `wait_for_load_state("load")` + `time.sleep(4)` (React SPA — `networkidle` never fires)
+2. Wait for `.dropdown__trigger` to appear, then click it to open the FY dropdown
+3. Read all `.se55DropdownPara` option texts; normalise spacing with `re.sub(r'\s+', '', raw)` — options have inconsistent spacing (e.g. `"2024- 2025"` → `"2024-2025"`)
+4. Press `Escape` to close the dropdown without selecting anything
+5. For each FY whose calendar years overlap `TARGET_YEARS`:
+   - Open dropdown, JS-click the matching option by normalised text
+   - `time.sleep(2)` for React re-render with new file grid
+   - Scrape all `a.fileCard_anchorLink__qyGkD[href]` cards; extract `.fileCard_name__Nl621` text
+6. **Filter:** keep only cards where `name.strip().lower().startswith("monthly portfolio")` — rejects all fortnightly variants (`"Fortnightly"`, `"Fotnightly"`, `"Forthnightly"`) without needing to enumerate each typo
+7. Parse month + year from filename label (e.g. `"Monthly Portfolio- Sep 30, 2025.xls"`, `"Monthly Portfolio - Mar 31, 2026.xlsx"`)
+8. Deduplicate by `(month, year)` — prevents cross-FY duplicates for January/April entries
+9. **Result:** 36 Monthly Portfolio files, **March 2023 – March 2026** (Groww MF launched 2023; no earlier data exists)
+
+**Storage:**
+```
+storage/groww_mutual_fund/{year}/
+    groww_mutual_fund_{Month}_{Year}.{ext}
+```
+
+---
+
+### 🔲 All Other Drivers (37 stubs)
 
 All remaining AMC drivers are **stub files** — they contain a valid `SiteDriver` class that inherits from `BaseAMCDriver` but have no custom logic yet.
 
@@ -508,7 +538,6 @@ class SiteDriver(BaseAMCDriver):
 ```
 angel_one_mutual_fund.py         axis_mutual_fund.py
 baroda_bnp_paribas_mutual_fund.py  choice_mutual_fund.py
-groww_mutual_fund.py
 hdfc_mutual_fund.py              helios_mutual_fund.py
 hsbc_mutual_fund.py              icici_prudential_mutual_fund.py
 invesco_mutual_fund.py           iti_mutual_fund.py
@@ -760,6 +789,7 @@ storage/canara_robeco_mutual_fund/
 | **DSP Mutual Fund** driver | ✅ Implemented & tested |
 | **Edelweiss Mutual Fund** driver | ✅ Implemented & tested |
 | **Franklin Templeton Mutual Fund** driver | ✅ Implemented & tested (99 files, 2018–2026) |
+| **Groww Mutual Fund** driver | ✅ Implemented & tested (36 files, Mar 2023–Mar 2026) |
 | **Parser layer** (`parsers/`) — all 11 AMCs | ✅ Implemented & tested |
 | **536,086 equity holdings** extracted to CSV | ✅ Done |
 
@@ -767,7 +797,7 @@ storage/canara_robeco_mutual_fund/
 
 | Item | Priority |
 |------|----------|
-| Implement remaining 38 AMC scraper drivers | High |
+| Implement remaining 37 AMC scraper drivers | High |
 | Add parsers for new drivers as they are completed | High |
 | Fix Bandhan "Large and Mid Cap Fund" name mismatch | Medium |
 | Investigate ABSL July 2025 ZIP (no Excel found inside) | Medium |
