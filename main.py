@@ -32,7 +32,7 @@ def run_pipeline():
         browser = p.chromium.launch(headless=False)
         context = browser.new_context(viewport={'width': 1920, 'height': 1080})
 
-        for index, row in df.iloc[13:14].iterrows(): 
+        for index, row in df.iloc[14:15].iterrows(): 
             amc_name = row['AMCs']
             url = row['URL']
             amc_slug = slugify(amc_name)

@@ -18,6 +18,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 | 8 | Capitalmind Mutual Fund | `capitalmind_mutual_fund.py` | 2026-04-16 | Dismisses "NOT A US PERSON" declaration modal (`#onload button.blue-button`); clicks `#v-pills-home-tab5` (Monthly Portfolio tab — tab5, NOT tab4 which is Fortnightly); scrapes accordion items in `#v-pills-tabContent5` — fund name from `.accordion-header button`, month/year from `.about-text.mt-4 h6`, href from `a.download-dotted-button`; equity-only filter (only Flexi Cap passes — Liquid, Multi Asset, Arbitrage excluded); `load` + `time.sleep(3)` instead of `networkidle` (site never reaches idle); downloads via `requests.Session()` |
 | 9 | DSP Mutual Fund | `dsp_mutual_fund.py` | 2026-04-16 | Scrapes `.faux-row.w-row a[href$='.zip']` links from static Webflow page; parses month+year from link text (handles full + abbreviated month names); skips `(temp)` placeholder entries; downloads ZIP via `requests.Session()`; extracts equity Excel (Pass 1: filename contains 'equity'; Pass 2: excludes 'debt'); deletes ZIP after extraction; target range Jan 2022 – present; storage flat `{year}/dsp_mutual_fund_{Month}_{Year}.{ext}`; `load` + `time.sleep(4)` (networkidle never fires) |
 | 10 | Edelweiss Mutual Fund | `edelweiss_mutual_fund.py` | 2026-04-16 | Angular SPA with Angular Material `mat-select` year dropdown; click "Portfolio of scheme(s)" left tab → "Monthly Portfolio and Risk-o-Meter" inner tab; open `mat-select[placeholder="Select Year"]` to read available years from CDK overlay `mat-option`; iterate years, select each, scrape `#content_1 ul.innerDownloadTabs li a[href]` + `p.tabFontCss` text; URLs contain spaces → percent-encode with `.replace(' ', '%20')` before `requests.get()`; direct `.xlsx` download (no ZIP); storage flat `{year}/edelweiss_mutual_fund_{Month}_{Year}.xlsx` |
+| 11 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | 2026-04-21 | Angular SPA at `/reports`; wait for `#scroll-bar-report` to confirm sub-page rendered; click `#v-pills-tab button.nav-link` with text "Monthly Portfolio Disclosure"; wait for `#report-tabs a[href]` (NOT `.tab-pane.active` — content is NOT in a Bootstrap tab-pane); scrape all `<a href>` from `#report-tabs`; hrefs are relative without leading slash (`download/en-in/...`) → prepend `BASE_URL/`; percent-encode spaces (many old filenames have literal spaces); parse month+year from link text (first year + first month found); deduplicate by (month, year) key — site has duplicate rows for Jan 2018, Dec 2019, Feb 2014 etc.; 99 files 2018–2026; direct `.xlsx`/`.xls` download via `requests.Session()` |
 
 ---
 
@@ -25,9 +26,9 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 | # | AMC Name | Driver File | Status |
 |---|----------|-------------|--------|
-| 11 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
-| 12 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
-| 13 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
+| 12 | Angel One Mutual Fund | `angel_one_mutual_fund.py` | Stub |
+| 13 | Axis Mutual Fund | `axis_mutual_fund.py` | Stub |
+| 14 | Baroda BNP Paribas Mutual Fund | `baroda_bnp_paribas_mutual_fund.py` | Stub |
 | 14 | Choice Mutual Fund | `choice_mutual_fund.py` | Stub |
 | 15 | Franklin Templeton Mutual Fund | `franklin_templeton_mutual_fund.py` | Stub |
 | 16 | Groww Mutual Fund | `groww_mutual_fund.py` | Stub |
@@ -78,7 +79,7 @@ Tracks when each AMC driver was built/debugged and its current status.
 
 ## Progress Summary
 
-- **Completed:** 10 / 49 drivers (20%)
-- **Pending:** 39 / 49 drivers (80%)
+- **Completed:** 11 / 49 drivers (22%)
+- **Pending:** 38 / 49 drivers (78%)
 - **Parser layer:** 11 / 49 AMCs parsed → 536,086 equity holdings
-- **Last updated:** 2026-04-17
+- **Last updated:** 2026-04-21

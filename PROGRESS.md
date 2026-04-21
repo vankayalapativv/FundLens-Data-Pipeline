@@ -1,6 +1,6 @@
 # FundLens Data Pipeline — Progress Documentation
 
-> **Last Updated:** April 17, 2026  
+> **Last Updated:** April 21, 2026  
 > **Project Goal:** Automate scraping of Monthly Portfolio Disclosure Excel files from Indian Mutual Fund (AMC) websites using Python + Playwright.
 
 ---
@@ -123,8 +123,8 @@ FundLens-Data-Pipeline/
                 └── capitalmind_mutual_fund_capitalmind_flexi_cap_fund_March_2024.xlsx
 ```
 
-**Completed drivers:** 10 / 49  
-**Stub drivers remaining:** 39 / 49
+**Completed drivers:** 11 / 49  
+**Stub drivers remaining:** 38 / 49
 
 ---
 
@@ -472,7 +472,27 @@ storage/dsp_mutual_fund/{year}/
 
 ---
 
-### 🔲 All Other Drivers (39 stubs)
+### ✅ `drivers/franklin_templeton_mutual_fund.py`
+
+**Website:** https://www.franklintempletonindia.com/reports  
+**Technique:** Angular SPA; sidebar nav click → scrape `#report-tabs` table  
+**Download method:** `requests.get()` direct download
+
+**How it works:**
+1. `wait_for_load_state("load")` + `time.sleep(5)` (Angular keeps network busy)
+2. Wait for `#scroll-bar-report` to appear — confirms the reports sub-page has rendered
+3. Click `#v-pills-tab button.nav-link` with text "Monthly Portfolio Disclosure"
+4. Wait for `#report-tabs a[href]` to appear (content is NOT in a `.tab-pane` — it lives in a flat `#report-tabs` div rendered by `<ft-document-panel>`)
+5. Scrape all `<a href>` from `#report-tabs`; 330 raw anchors (each row has 2: text + icon — only text links carry parseable dates)
+6. hrefs are relative without a leading slash: `download/en-in/monthly-portfolio-dsclr/{uuid}/{file}.xlsx` → prepend `https://www.franklintempletonindia.com/`
+7. Percent-encode spaces — many 2018–2020 filenames contain literal spaces (e.g. `ISIN as on 31 Oct 2018-xxx.xlsx`)
+8. Parse month + year from link text (first `20xx` year + first month name found); icon-only links (empty text) are silently skipped
+9. Deduplicate by `(month, year)` — site has duplicate entries for Jan 2018, Dec 2019, Feb 2014 etc.
+10. **Result:** 99 files, January 2018 – March 2026, `.xlsx` + some `.xls` (2019–2020)
+
+---
+
+### 🔲 All Other Drivers (38 stubs)
 
 All remaining AMC drivers are **stub files** — they contain a valid `SiteDriver` class that inherits from `BaseAMCDriver` but have no custom logic yet.
 
@@ -488,7 +508,7 @@ class SiteDriver(BaseAMCDriver):
 ```
 angel_one_mutual_fund.py         axis_mutual_fund.py
 baroda_bnp_paribas_mutual_fund.py  choice_mutual_fund.py
-franklin_templeton_mutual_fund.py  groww_mutual_fund.py
+groww_mutual_fund.py
 hdfc_mutual_fund.py              helios_mutual_fund.py
 hsbc_mutual_fund.py              icici_prudential_mutual_fund.py
 invesco_mutual_fund.py           iti_mutual_fund.py
@@ -739,6 +759,7 @@ storage/canara_robeco_mutual_fund/
 | **Capitalmind Mutual Fund** driver | ✅ Implemented & tested |
 | **DSP Mutual Fund** driver | ✅ Implemented & tested |
 | **Edelweiss Mutual Fund** driver | ✅ Implemented & tested |
+| **Franklin Templeton Mutual Fund** driver | ✅ Implemented & tested (99 files, 2018–2026) |
 | **Parser layer** (`parsers/`) — all 11 AMCs | ✅ Implemented & tested |
 | **536,086 equity holdings** extracted to CSV | ✅ Done |
 
@@ -746,7 +767,7 @@ storage/canara_robeco_mutual_fund/
 
 | Item | Priority |
 |------|----------|
-| Implement remaining 39 AMC scraper drivers | High |
+| Implement remaining 38 AMC scraper drivers | High |
 | Add parsers for new drivers as they are completed | High |
 | Fix Bandhan "Large and Mid Cap Fund" name mismatch | Medium |
 | Investigate ABSL July 2025 ZIP (no Excel found inside) | Medium |
